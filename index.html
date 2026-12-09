@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Tutti i ponti dell'anno e del prossimo, con i modi per massimizzarli." />
+  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Ponti" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Ponti</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="bar">
+      <nav id="yearnav" class="yearnav" aria-label="Anno"></nav>
+    </header>
+
+    <main class="shell">
+      <h1 class="title">Ponti</h1>
+      <p id="stats" class="stats"></p>
+
+      <section id="hero" class="hero" aria-live="polite"></section>
+
+      <section id="list" class="list" aria-label="Elenco ponti"></section>
+
+      <footer class="foot">
+        <p>Festività nazionali italiane e Pasquetta. I ponti si calcolano sui giorni di martedì, mercoledì e giovedì.</p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
