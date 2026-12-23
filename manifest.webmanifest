@@ -1,12 +1,12 @@
 {
   "name": "Settimana Corta",
   "short_name": "Settimana Corta",
-  "description": "Tutti i ponti dell'anno e del prossimo, con i modi per massimizzarli.",
+  "description": "Pianifica i ponti italiani, scegli il Santo Patrono e massimizza i giorni di vacanza.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F2F2F7",
-  "theme_color": "#F2F2F7",
+  "background_color": "#F8FAFD",
+  "theme_color": "#0B57D0",
   "lang": "it",
   "icons": [
     {
