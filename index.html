@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Pianifica i ponti italiani, scopri come massimizzare le ferie con i giorni festivi e il Santo Patrono, ed esporta i promemoria nel calendario." />
+  <meta name="description" content="Pianifica i ponti italiani, ottimizza il budget ferie, imposta il Santo Patrono e la tua settimana lavorativa ed esporta il piano nel calendario." />
   <meta name="theme-color" content="#F8FAFD" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -37,6 +37,15 @@
         <nav id="yearnav" class="year-stepper" aria-label="Selezione anno"></nav>
 
         <div class="top-actions">
+          <button id="installBtn" class="tonal-pill install-pill hidden" type="button">Installa</button>
+          <button id="settingsBtn" class="icon-btn" type="button" aria-label="Impostazioni settimana e promemoria" title="Impostazioni">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+              <circle cx="9" cy="6" r="2.2" fill="var(--md-bg)" />
+              <circle cx="15" cy="12" r="2.2" fill="var(--md-bg)" />
+              <circle cx="10" cy="18" r="2.2" fill="var(--md-bg)" />
+            </svg>
+          </button>
           <button id="themeToggle" class="icon-btn" type="button" aria-label="Cambia tema" title="Cambia tema"></button>
         </div>
       </div>
@@ -69,6 +78,8 @@
               <button type="button" data-max-cost="4">Max 4g</button>
               <button type="button" data-max-cost="5">Max 5g</button>
             </div>
+
+            <button id="customScheduleChip" class="m3-chip filter-chip active hidden" type="button" aria-haspopup="dialog"></button>
           </div>
         </div>
       </section>
@@ -78,18 +89,28 @@
       <section id="hero" class="hero-card" aria-live="polite"></section>
 
       <div class="list-header">
-        <h2 class="section-heading" id="listHeading">Tutte le occasioni</h2>
+        <div class="list-header-left">
+          <h2 class="section-heading" id="listHeading">Tutte le occasioni</h2>
+          <div class="segmented view-switch" role="group" aria-label="Modalità di visualizzazione" id="viewSwitch">
+            <button type="button" data-view="list">Lista</button>
+            <button type="button" data-view="calendar">Calendario</button>
+          </div>
+        </div>
         <div class="legend" aria-label="Legenda colori">
           <span class="legend-item"><i class="dot hol"></i>Festivo</span>
           <span class="legend-item"><i class="dot vac"></i>Ferie</span>
-          <span class="legend-item"><i class="dot off"></i>Weekend</span>
+          <span class="legend-item"><i class="dot off"></i>Riposo</span>
+          <span class="legend-item hidden" id="legendCompany"><i class="dot company"></i>Chiusura</span>
         </div>
       </div>
 
       <section id="list" class="bridge-list" aria-label="Elenco ponti"></section>
+      <section id="calendarView" class="calendar-view hidden" aria-label="Calendario annuale"></section>
+
+      <section id="weekendHolidays" class="weekend-holidays-wrap" aria-label="Festività nei giorni di riposo"></section>
 
       <footer class="foot">
-        <p>Festività nazionali italiane, Pasquetta e Santo Patrono opzionale. Le opzioni sono calcolate unendo festività vicine e weekend adiacenti per massimizzare i giorni consecutivi di riposo.</p>
+        <p>Festività nazionali italiane, Pasquetta, Santo Patrono e chiusure aziendali opzionali. Tutte le preferenze restano salvate sul tuo dispositivo.</p>
       </footer>
     </main>
   </div>
@@ -157,7 +178,69 @@
     </div>
   </div>
 
-  <!-- Snackbar Material 3 -->
+  <!-- Dialog Material 3: Impostazioni settimana, chiusure aziendali e promemoria -->
+  <div id="settingsBackdrop" class="dialog-backdrop" hidden>
+    <div class="m3-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsDialogTitle">
+      <div class="dialog-header">
+        <div>
+          <h2 id="settingsDialogTitle">Impostazioni</h2>
+          <p class="dialog-sub">Personalizza giorni di riposo, chiusure aziendali e promemoria.</p>
+        </div>
+        <button id="settingsClose" class="icon-btn" type="button" aria-label="Chiudi">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="dialog-body">
+        <div class="settings-section">
+          <h3>Giorni di riposo settimanali</h3>
+          <p class="settings-hint">Seleziona i giorni in cui normalmente non lavori (es. solo domenica, o ven–sab–dom).</p>
+          <div class="weekday-pills" id="restDaysGroup" role="group" aria-label="Giorni di riposo"></div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Anticipo promemoria calendario (.ics)</h3>
+          <p class="settings-hint">Quanti giorni prima del ponte vuoi ricevere l'avviso per chiedere le ferie.</p>
+          <div class="segmented full-seg" id="leadDaysGroup" role="group" aria-label="Anticipo promemoria">
+            <button type="button" data-lead="7">7 gg</button>
+            <button type="button" data-lead="14">14 gg</button>
+            <button type="button" data-lead="30">30 gg</button>
+            <button type="button" data-lead="60">60 gg</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Chiusure aziendali o ferie già fissate</h3>
+          <p class="settings-hint">Questi giorni verranno considerati già liberi nel calcolo dei ponti.</p>
+          <form id="closureForm" class="closure-form">
+            <label class="m3-field">
+              <span>Etichetta</span>
+              <input id="closureLabel" type="text" placeholder="Es. Chiusura estiva" maxlength="40" required />
+            </label>
+            <div class="field-row two-col equal-col">
+              <label class="m3-field">
+                <span>Dal</span>
+                <input id="closureStart" type="date" required />
+              </label>
+              <label class="m3-field">
+                <span>Al</span>
+                <input id="closureEnd" type="date" required />
+              </label>
+            </div>
+            <button type="submit" class="m3-btn tonal full">Aggiungi periodo</button>
+          </form>
+          <div id="closureList" class="closure-list"></div>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button id="settingsReset" class="m3-btn text" type="button">Ripristina predefiniti</button>
+        <button id="settingsDone" class="m3-btn filled" type="button">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Snackbar Material 3 (supporta anche azione opzionale, es. Aggiorna PWA) -->
   <div id="snackbar" class="snackbar" role="status" aria-live="polite" hidden></div>
 
   <script src="app.js"></script>

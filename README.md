@@ -1,26 +1,25 @@
 # Settimana Corta
 
-Web app progressiva (PWA) in stile **Google Material Design 3** per trovare tutti i ponti italiani, ottimizzare le ferie e pianificare l'intero anno in pochi tap.
-
-Esempio: se il giovedì è festa, prendendo venerdì di ferie stai a casa 4 giorni; oppure con 4 giorni di ferie attorno a una festività infrasettimanale puoi ottenere fino a 9–10 giorni consecutivi di vacanza.
+Web app progressiva (PWA) in stile **Google Material Design 3** per trovare tutti i ponti italiani, ottimizzare il budget di ferie e pianificare l'intero anno in pochi tap.
 
 ## Funzionalità principali
 
-- **Calcolo intelligente dei ponti**: unisce automaticamente festività vicine (es. Capodanno + Epifania, Natale + Santo Stefano, Sant'Ambrogio + Immacolata), include opzionalmente i weekend lunghi (Pasquetta, lunedì/venerdì festivi) e mostra anche le alternative simmetriche (es. lun–mar oppure gio–ven per i mercoledì festivi).
-- **Santo Patrono configurabile**: scegli una delle principali città italiane o inserisci una data personalizzata direttamente dall'app.
-- **Ferie flessibili (3, 4 o 5 giorni)**: filtra in un clic tra ponti brevi e vacanze lunghe da 9+ giorni.
-- **Pianificatore annuale con budget**: seleziona i ponti che vuoi fare, monitora il consumo rispetto al tuo budget di ferie ed esporta l'intero piano dell'anno in un unico file `.ics`.
-- **Esportazione calendario (.ics)**: per ogni opzione scelta puoi scaricare sia il promemoria 14 giorni prima sia l'evento vero e proprio del ponte.
-- **PWA offline e tema chiaro/scuro**: funziona offline tramite Service Worker e supporta tema automatico o manuale.
+- **Calcolo intelligente dei ponti**: unisce automaticamente festività vicine (es. Capodanno + Epifania, Natale + Santo Stefano, Sant'Ambrogio + Immacolata), include opzionalmente i weekend lunghi (Pasquetta, lunedì/venerdì festivi) e mostra anche le alternative simmetriche (es. `lun–mar` oppure `gio–ven` per i mercoledì festivi).
+- **Ottimizzatore automatico del budget**: imposta quanti giorni di ferie vuoi spendere e scegli tra *"Più giorni a casa"* o *"Più pause nell'anno"* per calcolare la combinazione ottimale in un clic.
+- **Vista Lista e Calendario annuale**: passa dall'elenco dettagliato alla griglia completa dei 12 mesi con festivi, ferie pianificate, chiusure e giorni di riposo evidenziati.
+- **Settimana personalizzabile, chiusure aziendali e Santo Patrono**: scegli tra 19 città italiane (o una data personalizzata), imposta i tuoi giorni di riposo reali (es. sabato lavorativo o settimana corta), aggiungi chiusure aziendali e scegli l'anticipo del promemoria (`7 / 14 / 30 / 60 giorni`).
+- **Esporta, copia e condividi**: scarica singoli `.ics` (promemoria o evento ponte), esporta l'intero piano dell'anno in un solo `.ics`, copia il testo pronto per HR/WhatsApp o condividi il piano tramite link (senza bisogno di server).
+- **Riepilogo festività nei giorni di riposo**: mostra quante feste cadono nei giorni di riposo con indice di fortuna dell'anno.
+- **PWA offline con aggiornamenti automatici**: installabile da Chrome su Android come app nativa, con notifica in-app quando è disponibile una nuova versione.
 
 ## Struttura
 
 ```
 settimana-corta/
-├── index.html            # struttura Material 3 e dialog Santo Patrono
+├── index.html            # struttura Material 3 e dialog (Patrono, Impostazioni)
 ├── style.css             # design system Material 3 (light & dark)
-├── app.js                # motore di calcolo ponti, pianificatore ed export .ics
-├── sw.js                 # Service Worker per supporto offline
+├── app.js                # motore ponti, ottimizzatore DP, calendario 12 mesi ed export
+├── sw.js                 # Service Worker per supporto offline e aggiornamenti
 ├── manifest.webmanifest  # configurazione PWA
 └── icon-*.png            # icone app
 ```
@@ -34,9 +33,3 @@ python3 -m http.server 8000
 ```
 
 Poi apri `http://localhost:8000`.
-
-## Pubblicarla su GitHub Pages
-
-1. Vai su **Settings → Pages** nel repository.
-2. In **Build and deployment** scegli *Deploy from a branch*, branch `main`, cartella `/ (root)`.
-3. Una volta online, dal telefono puoi aggiungerla alla schermata Home come app nativa.

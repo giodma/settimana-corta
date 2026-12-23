@@ -1,4 +1,4 @@
-const CACHE = 'settimana-corta-v2';
+const CACHE = 'settimana-corta-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -12,10 +12,14 @@ const ASSETS = [
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE)
-      .then(cache => cache.addAll(ASSETS))
-      .then(() => self.skipWaiting())
+    caches.open(CACHE).then(cache => cache.addAll(ASSETS))
   );
+});
+
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', event => {
@@ -32,7 +36,6 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first per avere sempre aggiornamenti freschi su GitHub Pages, fallback offline su cache
   event.respondWith(
     fetch(req)
       .then(res => {
