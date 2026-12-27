@@ -1664,7 +1664,7 @@
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').then(reg => {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(reg => {
         const notifyUpdate = worker => {
           showSnackbar('Nuova versione disponibile', {
             actionLabel: 'Aggiorna',

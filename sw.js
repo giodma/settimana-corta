@@ -1,13 +1,13 @@
-const CACHE = 'settimana-corta-v4';
+const CACHE = 'settimana-corta-v5';
 const ASSETS = [
-  './',
-  './index.html',
-  './style.css',
-  './app.js',
-  './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png',
-  './apple-touch-icon.png',
+  '/',
+  '/style.css',
+  '/app.js',
+  '/manifest.webmanifest',
+  '/privacy.html',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', event => {
@@ -33,11 +33,17 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
+
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // Non intercettare né mettere in cache i file di verifica dominio (Digital Asset Links) o lo stesso sw.js
+  if (url.pathname.startsWith('/.well-known/') || url.pathname === '/sw.js') return;
+
+  const isNavigation = req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html');
+
   event.respondWith(
-    fetch(req)
+    fetch(isNavigation ? new Request(req, { cache: 'no-cache' }) : req)
       .then(res => {
         if (res && res.status === 200) {
           const copy = res.clone();
@@ -45,6 +51,10 @@ self.addEventListener('fetch', event => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then(hit => hit || caches.match('./index.html')))
+      .catch(() => caches.match(req).then(hit => {
+        if (hit) return hit;
+        if (isNavigation) return caches.match('/');
+        return Response.error();
+      }))
   );
 });

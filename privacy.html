@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Informativa sulla privacy di Settimana Corta: dati salvati in locale sul dispositivo e statistiche anonime tramite Umami Cloud." />
+  <meta name="theme-color" content="#F8FAFD" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)" />
+  <title>Privacy Policy — Settimana Corta</title>
+  <link rel="icon" href="/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <script>
+    try {
+      const saved = JSON.parse(localStorage.getItem('settimana_corta_v3') || '{}');
+      if (saved.theme === 'dark' || saved.theme === 'light') {
+        document.documentElement.setAttribute('data-theme', saved.theme);
+      }
+    } catch {}
+  </script>
+</head>
+<body>
+  <div class="app">
+    <header class="top-bar scrolled">
+      <div class="top-bar-inner privacy-bar-inner">
+        <a href="/" class="m3-btn text privacy-back">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+          <span>Torna all'app</span>
+        </a>
+        <span class="brand-name">Settimana Corta</span>
+      </div>
+    </header>
+
+    <main class="shell">
+      <article class="privacy-card">
+        <header class="privacy-head">
+          <h1 class="page-title">Informativa sulla Privacy</h1>
+          <p class="page-subtitle">Ultimo aggiornamento: 27 dicembre 2026</p>
+        </header>
+
+        <section class="privacy-section">
+          <h2>1. Nessun account e dati salvati solo sul tuo dispositivo</h2>
+          <p>
+            <strong>Settimana Corta</strong> funziona interamente sul tuo dispositivo senza registrazione, login o database esterni.
+            Tutte le preferenze e le pianificazioni inserite (Santo Patrono, giorni di riposo settimanali, chiusure aziendali,
+            limite di ferie, ponti selezionati, tema chiaro/scuro e anticipo dei promemoria) vengono memorizzate esclusivamente
+            nello spazio locale del browser tramite <code>localStorage</code>.
+          </p>
+          <p>
+            L'app utilizza inoltre <code>sessionStorage</code> limitatamente alla sessione attiva solo per evitare l'invio
+            duplicato degli eventi tecnici di apertura o installazione PWA. Puoi cancellare in qualsiasi momento tutti i dati
+            locali dalle impostazioni dell'app o svuotando i dati del sito nel browser / nelle impostazioni Android.
+          </p>
+        </section>
+
+        <section class="privacy-section">
+          <h2>2. Statistiche anonime con Umami Cloud</h2>
+          <p>
+            Per capire in modo aggregato quante persone utilizzano l'app e come migliorarla, Settimana Corta utilizza
+            <strong>Umami Cloud</strong> (<code>cloud.umami.is</code>), un servizio di analisi web orientato alla privacy che
+            <strong>non usa cookie di profilazione né di tracciamento pubblicitario</strong> e non raccoglie informazioni
+            personali identificabili.
+          </p>
+          <p>I dati raccolti in forma anonima e aggregata comprendono:</p>
+          <ul>
+            <li>Visualizzazioni delle pagine e metadati tecnici anonimi (es. tipo di dispositivo, browser, lingua, provenienza).</li>
+            <li>Due eventi tecnici relativi alla PWA: apertura dell'app installata (<code>pwa_open_standalone</code>) e completamento dell'installazione dal browser (<code>pwa_install</code>).</li>
+          </ul>
+          <p>
+            Nessuna informazione da te inserita nell'app (piani ferie, date di chiusura aziendale o Santo Patrono) viene mai
+            inviata a Umami o a terze parti.
+          </p>
+        </section>
+
+        <section class="privacy-section">
+          <h2>3. Calendario (.ics) e link condivisi</h2>
+          <p>
+            I file calendario <code>.ics</code> vengono generati localmente sul dispositivo e scaricati solo su tua richiesta.
+            Quando scegli volontariamente di usare il pulsante <em>Condividi</em>, le opzioni selezionate vengono inserite come
+            parametri nell'URL del link che decidi di condividere, senza alcun salvataggio su server.
+          </p>
+        </section>
+
+        <section class="privacy-section">
+          <h2>4. Risorse esterne e contatti</h2>
+          <p>
+            L'app è ospitata su Vercel (<code>https://settimana-corta.vercel.app/</code>) e carica i font da Google Fonts per
+            la resa tipografica. Per domande, segnalazioni o richieste relative alla privacy puoi aprire una segnalazione sul
+            repository del progetto:
+            <a href="https://github.com/giodma/settimana-corta" target="_blank" rel="noopener noreferrer">github.com/giodma/settimana-corta</a>.
+          </p>
+        </section>
+      </article>
+    </main>
+  </div>
+</body>
+</html>
