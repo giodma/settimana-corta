@@ -1603,7 +1603,49 @@
     }
   }
 
-  /* ---------- PWA Install & Update ---------- */
+  /* ---------- Analytics (Umami) & PWA Install / Update ---------- */
+
+  const trackedSessionEvents = new Set();
+
+  function hasTrackedInSession(flagKey) {
+    if (trackedSessionEvents.has(flagKey)) return true;
+    try {
+      return sessionStorage.getItem(flagKey) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  function markTrackedInSession(flagKey) {
+    trackedSessionEvents.add(flagKey);
+    try {
+      sessionStorage.setItem(flagKey, '1');
+    } catch {
+      // ignore storage errors in restricted contexts
+    }
+  }
+
+  function trackUmamiEvent(eventName, payload, sessionFlagKey) {
+    if (typeof window.umami?.track !== 'function') return false;
+    if (sessionFlagKey && hasTrackedInSession(sessionFlagKey)) return false;
+    window.umami.track(eventName, payload);
+    if (sessionFlagKey) markTrackedInSession(sessionFlagKey);
+    return true;
+  }
+
+  function trackStandaloneOpen() {
+    const isStandalone =
+      (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true;
+    if (!isStandalone) return;
+    trackUmamiEvent('pwa_open_standalone', { mode: 'standalone' }, 'umami_pwa_open_standalone');
+  }
+
+  if (document.readyState === 'complete') {
+    trackStandaloneOpen();
+  } else {
+    window.addEventListener('load', trackStandaloneOpen, { once: true });
+  }
 
   let deferredInstallPrompt = null;
 
@@ -1616,6 +1658,7 @@
   window.addEventListener('appinstalled', () => {
     deferredInstallPrompt = null;
     $('#installBtn').classList.add('hidden');
+    trackUmamiEvent('pwa_install', { source: 'browser_prompt' }, 'umami_pwa_install');
     showSnackbar('Settimana Corta installata sul dispositivo');
   });
 

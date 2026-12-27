@@ -1,4 +1,4 @@
-const CACHE = 'settimana-corta-v3';
+const CACHE = 'settimana-corta-v4';
 const ASSETS = [
   './',
   './index.html',
