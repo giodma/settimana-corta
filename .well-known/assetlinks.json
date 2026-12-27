@@ -1,13 +1,11 @@
 [
   {
-    "relation": [
-      "delegate_permission/common.handle_all_urls"
-    ],
+    "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
       "package_name": "app.vercel.settimana_corta.twa",
       "sha256_cert_fingerprints": [
-        "00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00"
+        "D3:EB:D8:9F:3D:F4:9B:83:B6:43:4F:E5:92:9F:E2:3A:D6:25:D6:A8:24:A5:04:4E:3D:A1:61:6A:93:DD:88:E2"
       ]
     }
   }
