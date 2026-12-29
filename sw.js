@@ -1,13 +1,16 @@
-const CACHE = 'settimana-corta-v8';
+const CACHE = 'settimana-corta-v9';
 const ASSETS = [
   '/',
   '/style.css',
   '/app.js',
   '/manifest.webmanifest',
   '/privacy.html',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/apple-touch-icon.png',
+  '/icons/favicon-96x96.png',
+  '/icons/favicon.webp',
+  '/icons/favicon.ico',
+  '/icons/apple-touch-icon.png',
+  '/icons/web-app-manifest-192x192.png',
+  '/icons/web-app-manifest-512x512.png',
 ];
 
 self.addEventListener('install', event => {

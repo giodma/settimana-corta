@@ -21,7 +21,10 @@ settimana-corta/
 ├── app.js                # motore ponti, ottimizzatore DP, calendario 12 mesi ed export
 ├── sw.js                 # Service Worker per supporto offline e aggiornamenti
 ├── manifest.webmanifest  # configurazione PWA
-└── icon-*.png            # icone app
+├── privacy.html          # informativa privacy pubblica
+├── vercel.json           # configurazione headers e cleanUrls Vercel
+├── .well-known/          # Digital Asset Links per TWA Android
+└── icons/                # icone PWA e favicon
 ```
 
 Nessuna dipendenza e nessun passaggio di build: solo file statici pronti per GitHub Pages.

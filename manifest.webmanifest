@@ -13,13 +13,13 @@
   "categories": ["productivity", "lifestyle", "travel"],
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "/icons/web-app-manifest-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/icons/web-app-manifest-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
@@ -31,14 +31,14 @@
       "short_name": "Calendario",
       "description": "Apri subito la griglia dei 12 mesi",
       "url": "/?view=calendar",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/icons/web-app-manifest-192x192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Ponti del prossimo anno",
       "short_name": "Anno prossimo",
       "description": "Pianifica i ponti del prossimo anno",
       "url": "/?next=1",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/icons/web-app-manifest-192x192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
