@@ -39,7 +39,14 @@
 
         <div class="top-actions">
           <button id="installBtn" class="tonal-pill install-pill hidden" type="button">Installa</button>
-          <button id="settingsBtn" class="icon-btn" type="button" aria-label="Impostazioni settimana e promemoria" title="Impostazioni">
+          <button id="printBtn" class="icon-btn desktop-only-btn" type="button" aria-label="Stampa o salva PDF" title="Stampa o salva PDF (Ctrl+P)">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9V4h12v5" />
+              <rect x="4" y="9" width="16" height="8" rx="2" />
+              <path d="M7 14h10v6H7z" />
+            </svg>
+          </button>
+          <button id="settingsBtn" class="icon-btn" type="button" aria-label="Impostazioni settimana e promemoria" title="Impostazioni (,)">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M4 6h16M4 12h16M4 18h16" />
               <circle cx="9" cy="6" r="2.2" fill="var(--md-bg)" />
@@ -47,7 +54,7 @@
               <circle cx="10" cy="18" r="2.2" fill="var(--md-bg)" />
             </svg>
           </button>
-          <button id="themeToggle" class="icon-btn" type="button" aria-label="Cambia tema" title="Cambia tema"></button>
+          <button id="themeToggle" class="icon-btn" type="button" aria-label="Cambia tema" title="Cambia tema (T)"></button>
         </div>
       </div>
     </header>
@@ -64,7 +71,7 @@
 
         <div class="controls-bar" role="region" aria-label="Filtri e personalizzazione">
           <div class="chip-row">
-            <button id="patronBtn" class="m3-chip filter-chip" type="button" aria-haspopup="dialog">
+            <button id="patronBtn" class="m3-chip filter-chip" type="button" aria-haspopup="dialog" title="Scegli Santo Patrono (P)">
               <span class="chip-icon" aria-hidden="true"></span>
               <span class="chip-label" id="patronLabel">Santo Patrono</span>
             </button>
@@ -85,32 +92,48 @@
         </div>
       </section>
 
-      <div class="overview-grid">
-        <section id="planner" class="planner-card" aria-live="polite"></section>
+      <div class="workspace-grid">
+        <aside class="workspace-rail" aria-label="Pianificatore ferie">
+          <section id="planner" class="planner-card" aria-live="polite"></section>
 
-        <section id="hero" class="hero-card" aria-live="polite"></section>
-      </div>
+          <section class="desktop-shortcuts-card" aria-label="Scorciatoie da tastiera">
+            <h3>Scorciatoie tastiera</h3>
+            <ul class="shortcut-list">
+              <li><span>Cambia anno</span><span class="kbd-pair"><kbd>←</kbd><kbd>→</kbd></span></li>
+              <li><span>Vista Lista / Calendario</span><span class="kbd-pair"><kbd>L</kbd><kbd>C</kbd></span></li>
+              <li><span>Calcola piano ferie</span><kbd>O</kbd></li>
+              <li><span>Santo Patrono</span><kbd>P</kbd></li>
+              <li><span>Impostazioni</span><kbd>,</kbd></li>
+              <li><span>Tema chiaro / scuro</span><kbd>T</kbd></li>
+            </ul>
+          </section>
+        </aside>
 
-      <div class="list-header">
-        <div class="list-header-left">
-          <h2 class="section-heading" id="listHeading">Tutte le occasioni</h2>
-          <div class="segmented view-switch" role="group" aria-label="Modalità di visualizzazione" id="viewSwitch">
-            <button type="button" data-view="list">Lista</button>
-            <button type="button" data-view="calendar">Calendario</button>
+        <div class="workspace-main">
+          <section id="hero" class="hero-card" aria-live="polite"></section>
+
+          <div class="list-header">
+            <div class="list-header-left">
+              <h2 class="section-heading" id="listHeading">Tutte le occasioni</h2>
+              <div class="segmented view-switch" role="group" aria-label="Modalità di visualizzazione" id="viewSwitch">
+                <button type="button" data-view="list">Lista</button>
+                <button type="button" data-view="calendar">Calendario</button>
+              </div>
+            </div>
+            <div class="legend" aria-label="Legenda colori">
+              <span class="legend-item"><i class="dot hol"></i>Festivo</span>
+              <span class="legend-item"><i class="dot vac"></i>Ferie</span>
+              <span class="legend-item"><i class="dot off"></i>Riposo</span>
+              <span class="legend-item hidden" id="legendCompany"><i class="dot company"></i>Chiusura</span>
+            </div>
           </div>
-        </div>
-        <div class="legend" aria-label="Legenda colori">
-          <span class="legend-item"><i class="dot hol"></i>Festivo</span>
-          <span class="legend-item"><i class="dot vac"></i>Ferie</span>
-          <span class="legend-item"><i class="dot off"></i>Riposo</span>
-          <span class="legend-item hidden" id="legendCompany"><i class="dot company"></i>Chiusura</span>
+
+          <section id="list" class="bridge-list" aria-label="Elenco ponti"></section>
+          <section id="calendarView" class="calendar-view hidden" aria-label="Calendario annuale"></section>
+
+          <section id="weekendHolidays" class="weekend-holidays-wrap" aria-label="Festività nei giorni di riposo"></section>
         </div>
       </div>
-
-      <section id="list" class="bridge-list" aria-label="Elenco ponti"></section>
-      <section id="calendarView" class="calendar-view hidden" aria-label="Calendario annuale"></section>
-
-      <section id="weekendHolidays" class="weekend-holidays-wrap" aria-label="Festività nei giorni di riposo"></section>
 
       <footer class="foot">
         <p>Festività nazionali italiane, Pasquetta, Santo Patrono e chiusure aziendali opzionali. Tutte le preferenze restano salvate sul tuo dispositivo.</p>

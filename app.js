@@ -732,10 +732,27 @@
 
   function hydrateFromURL() {
     const params = new URLSearchParams(location.search);
-    if (!params.has('y') && !params.has('pl') && !params.has('p')) return false;
+    const hasShared = params.has('y') || params.has('pl') || params.has('p');
+    const hasShortcut = params.has('view') || params.has('next');
+    if (!hasShared && !hasShortcut) return false;
+
+    if (params.get('next') === '1') {
+      state.year = THIS_YEAR + 1;
+    }
+
+    const vParam = params.get('view');
+    if (vParam === 'calendar' || vParam === 'list') {
+      state.view = vParam;
+    }
 
     const y = parseInt(params.get('y'), 10);
     if (Number.isFinite(y) && y >= THIS_YEAR && y <= THIS_YEAR + 50) state.year = y;
+
+    if (!hasShared) {
+      persist();
+      try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ }
+      return false;
+    }
 
     const mc = parseInt(params.get('mc'), 10);
     if ([3, 4, 5].includes(mc)) state.maxCost = mc;
@@ -1742,6 +1759,12 @@
       return;
     }
 
+    // Stampa / PDF
+    if (e.target.closest('#printBtn')) {
+      window.print();
+      return;
+    }
+
     // Tema
     if (e.target.closest('#themeToggle')) {
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -2040,9 +2063,56 @@
   });
 
   document.addEventListener('keydown', e => {
+    const patronOpen = !$('#patronBackdrop').hidden;
+    const settingsOpen = !$('#settingsBackdrop').hidden;
+
     if (e.key === 'Escape') {
-      if (!$('#patronBackdrop').hidden) closePatronDialog();
-      if (!$('#settingsBackdrop').hidden) closeSettingsDialog();
+      if (patronOpen) closePatronDialog();
+      if (settingsOpen) closeSettingsDialog();
+      return;
+    }
+
+    if (patronOpen || settingsOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
+
+    const k = e.key.toLowerCase();
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      state.year += 1;
+      render();
+    } else if (e.key === 'ArrowLeft' && state.year > THIS_YEAR) {
+      e.preventDefault();
+      state.year -= 1;
+      render();
+    } else if (k === 'c') {
+      if (state.view !== 'calendar') {
+        state.view = 'calendar';
+        persist();
+        renderTopAndControls();
+        renderListOrCalendar();
+      }
+    } else if (k === 'l') {
+      if (state.view !== 'list') {
+        state.view = 'list';
+        persist();
+        renderTopAndControls();
+        renderListOrCalendar();
+      }
+    } else if (k === 'o') {
+      optimizeYearPlan();
+    } else if (k === 'p') {
+      e.preventDefault();
+      openPatronDialog();
+    } else if (e.key === ',') {
+      e.preventDefault();
+      openSettingsDialog();
+    } else if (k === 't') {
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const currentlyDark = state.theme === 'dark' || (state.theme === 'auto' && prefersDark);
+      state.theme = currentlyDark ? 'light' : 'dark';
+      persist();
+      renderTheme();
     }
   });
 

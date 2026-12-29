@@ -438,16 +438,83 @@ button, input, select {
   font-weight: 600;
 }
 
-/* ---------- Overview Grid (Planner + Hero) ---------- */
+/* ---------- Workspace Grid (Mobile/Foldable -> Desktop 2-Pane) ---------- */
 
-.overview-grid {
+.desktop-only-btn { display: none; }
+
+.workspace-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 18px;
-  margin-bottom: 24px;
 }
 
-.overview-grid:empty { display: none; }
+.workspace-rail,
+.workspace-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.workspace-rail:has(> .planner-card:empty) {
+  gap: 0;
+}
+
+.desktop-shortcuts-card {
+  display: none;
+  background: var(--md-surface);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-radius-lg);
+  padding: 16px 18px;
+}
+
+.desktop-shortcuts-card h3 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--md-on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.shortcut-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.shortcut-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--md-on-surface-variant);
+}
+
+.kbd-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.desktop-shortcuts-card kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--md-on-surface);
+}
 
 /* ---------- Planner & Optimizer Card ---------- */
 
@@ -1757,26 +1824,8 @@ summary:focus-visible {
 
 /* ---------- Material 3 Expanded / Foldable Landscape & Tablet (>= 880px) ---------- */
 
-@media (min-width: 880px) {
-  .overview-grid:has(.planner-surface:not(.compact)):has(.hero-surface) {
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-    align-items: stretch;
-  }
-  .overview-grid:has(.planner-surface:not(.compact)):has(.hero-surface) .planner-surface {
-    height: 100%;
-    justify-content: space-between;
-  }
-  .overview-grid:has(.planner-surface:not(.compact)):has(.hero-surface) .hero-surface .strip {
-    grid-auto-columns: minmax(34px, 1fr);
-    gap: 5px;
-  }
-  .overview-grid:has(.planner-surface:not(.compact)):has(.hero-surface) .hero-surface .day {
-    padding: 7px 2px 6px;
-    border-radius: 10px;
-  }
-  .overview-grid:has(.planner-surface:not(.compact)):has(.hero-surface) .hero-surface .day b {
-    font-size: 15px;
-  }
+@media (min-width: 900px) {
+  .desktop-only-btn { display: grid; }
 }
 
 @media (min-width: 980px) {
@@ -1787,11 +1836,84 @@ summary:focus-visible {
   .bridge-card .card-actions .spacer { display: block; }
 }
 
+/* ---------- Desktop / Chromebook / Pixelbook 2-Pane Workspace (>= 1180px) ---------- */
+
+@media (min-width: 1180px) {
+  .top-bar-inner,
+  .shell {
+    max-width: 1440px;
+  }
+  .top-bar-inner { padding: 0 32px; }
+  .shell {
+    padding: 20px max(32px, env(safe-area-inset-right, 0px)) 72px max(32px, env(safe-area-inset-left, 0px));
+  }
+  .workspace-grid {
+    grid-template-columns: 360px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .workspace-rail {
+    position: sticky;
+    top: 80px;
+    max-height: calc(100dvh - 96px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .workspace-rail .planner-surface.compact {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .workspace-rail .optimizer-bar {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px;
+  }
+  .workspace-rail .optimizer-bar #optimizeBtn {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .workspace-rail .planner-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .workspace-rail .planner-actions #exportPlanBtn {
+    grid-column: 1 / -1;
+  }
+  .workspace-rail .metric-box {
+    padding: 9px 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .workspace-rail .metric-box span {
+    font-size: 10px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .workspace-rail .metric-box strong {
+    font-size: 18px;
+  }
+  .desktop-shortcuts-card {
+    display: block;
+  }
+  .workspace-main .hero-surface .strip {
+    grid-auto-columns: minmax(42px, 1fr);
+    gap: 6px;
+  }
+}
+
+@media (min-width: 1560px) {
+  .bridge-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .bridge-card .card-actions .spacer { display: none; }
+}
+
 /* ---------- Native Foldable APIs: Dual-Screen / Book Posture (cerniera verticale) ---------- */
 
 @media (horizontal-viewport-segments: 2) {
-  .bridge-list,
-  .overview-grid:has(.planner-surface:not(.compact)):has(.hero-surface) {
+  .bridge-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: max(24px, calc(env(viewport-segment-left 1 0, 50vw) - env(viewport-segment-right 0 0, 50vw) + 24px));
   }
@@ -1828,6 +1950,61 @@ summary:focus-visible {
   .dialog-backdrop { padding: 8px; }
   .m3-dialog { max-height: 94dvh; }
   .dialog-header { padding: 14px 16px 8px; }
+}
+
+/* ---------- Stampa / Esporta PDF pulita (Desktop & Chromebook) ---------- */
+
+@media print {
+  :root,
+  :root[data-theme="dark"] {
+    --md-bg: #FFFFFF;
+    --md-surface: #FFFFFF;
+    --md-surface-low: #F8FAFD;
+    --md-surface-container: #F2F5FA;
+    --md-on-surface: #111111;
+    --md-on-surface-variant: #444746;
+    --md-outline-variant: #CBD5E1;
+    --md-primary: #0B57D0;
+    --md-on-primary: #FFFFFF;
+    --md-tertiary: #C25900;
+    --md-on-tertiary: #FFFFFF;
+    --md-weekend-bg: #E7ECF4;
+    --md-weekend-text: #334155;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .top-bar,
+  .controls-bar,
+  .desktop-shortcuts-card,
+  .card-actions,
+  .planner-actions,
+  .budget-bar-wrap,
+  .view-switch,
+  .snackbar,
+  .dialog-backdrop,
+  #jumpToday {
+    display: none !important;
+  }
+
+  body { background: #FFFFFF !important; }
+  .shell { max-width: 100%; padding: 0; }
+  .workspace-grid { display: block; }
+  .workspace-rail { position: static; max-height: none; overflow: visible; margin-bottom: 16px; }
+  .bridge-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .calendar-view { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .bridge-card,
+  .month-card,
+  .hero-surface,
+  .planner-surface,
+  .weekend-card {
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
