@@ -1674,6 +1674,110 @@ button, input, select {
   align-items: center;
 }
 
+/* ---------- Calendar Chooser Dialog ---------- */
+
+.cal-dialog { max-width: 440px; }
+.cal-chooser-body { padding-bottom: 20px; gap: 14px; }
+
+.cal-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cal-option-btn {
+  width: 100%;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-radius-md);
+  background: var(--md-surface-low);
+  padding: 12px 14px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease-standard), border-color 0.15s var(--ease-standard), transform 0.12s var(--ease-standard);
+}
+
+.cal-option-btn:hover {
+  background: var(--md-surface-container);
+  border-color: var(--md-primary);
+}
+
+.cal-option-btn:active { transform: scale(0.985); }
+
+.cal-opt-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.cal-opt-icon.google {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.cal-opt-icon.outlook {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
+.cal-opt-icon.device {
+  background: var(--md-surface-high);
+  color: var(--md-on-surface);
+}
+
+.cal-opt-text { min-width: 0; flex: 1; }
+
+.cal-opt-text strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--md-on-surface);
+}
+
+.cal-opt-text small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--md-on-surface-variant);
+  line-height: 1.35;
+}
+
+.rec-tag {
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--md-radius-full);
+  background: var(--md-success-container);
+  color: var(--md-on-success-container);
+}
+
+.remember-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 2px 0;
+  font-size: 13px;
+  color: var(--md-on-surface-variant);
+  cursor: pointer;
+}
+
+.remember-row input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--md-primary);
+  cursor: pointer;
+}
+
 /* ---------- Snackbar (Material 3) ---------- */
 
 .snackbar {

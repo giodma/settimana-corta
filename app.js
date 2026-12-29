@@ -149,6 +149,7 @@
     budget: Number.isFinite(saved.budget) && saved.budget > 0 ? saved.budget : 10,
     optStrategy: saved.optStrategy === 'more_breaks' ? 'more_breaks' : 'max_days',
     leadDays: [7, 14, 30, 60].includes(saved.leadDays) ? saved.leadDays : 14,
+    calendarProvider: ['ask', 'google', 'outlook', 'ics'].includes(saved.calendarProvider) ? saved.calendarProvider : 'ask',
     restDays: validRestDays.length ? validRestDays : defaultRestDays,
     closures: Array.isArray(saved.closures) ? saved.closures : [],
     planned: saved.planned && typeof saved.planned === 'object' ? saved.planned : {},
@@ -166,6 +167,7 @@
         budget: state.budget,
         optStrategy: state.optStrategy,
         leadDays: state.leadDays,
+        calendarProvider: state.calendarProvider,
         restDays: state.restDays,
         closures: state.closures,
         planned: state.planned,
@@ -870,35 +872,131 @@
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
+  const uaStr = navigator.userAgent || '';
+  const isAppleDevice = /iPad|iPhone|iPod|Macintosh/i.test(uaStr) && !/Android/i.test(uaStr);
+  const isAndroidDevice = /Android/i.test(uaStr);
+  let pendingCalendarEvent = null;
+
+  function googleCalendarURL(ev) {
+    const u = new URL('https://calendar.google.com/calendar/render');
+    u.searchParams.set('action', 'TEMPLATE');
+    u.searchParams.set('text', ev.summary);
+    u.searchParams.set('dates', `${ymd(ev.start)}/${ymd(ev.endExclusive)}`);
+    u.searchParams.set('details', ev.description);
+    return u.toString();
+  }
+
+  function outlookCalendarURL(ev) {
+    const u = new URL('https://outlook.live.com/calendar/0/action/compose');
+    u.searchParams.set('rru', 'addevent');
+    u.searchParams.set('allday', 'true');
+    u.searchParams.set('subject', ev.summary);
+    u.searchParams.set('startdt', toISODate(ev.start));
+    u.searchParams.set('enddt', toISODate(ev.endExclusive));
+    u.searchParams.set('body', ev.description);
+    return u.toString();
+  }
+
+  function openExternalCalendarURL(url, label) {
+    const win = window.open(url, '_blank', 'noopener,noreferrer');
+    if (!win) window.location.href = url;
+    showSnackbar(`Apertura in ${label}...`);
+  }
+
+  async function openDeviceICS(ev) {
+    const ics = wrapICS([makeVEvent(ev)]);
+    // Su Android prova prima la condivisione nativa del file .ics verso le app calendario (Samsung Calendar, ecc.)
+    if (isAndroidDevice && typeof File === 'function' && typeof navigator.canShare === 'function') {
+      try {
+        const file = new File([ics], ev.filename, { type: 'text/calendar' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: ev.summary });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    downloadICSFile(ev.filename, ics);
+    showSnackbar(isAppleDevice
+      ? 'Apertura nel Calendario Apple...'
+      : `${ev.toastLabel} scaricato (.ics)`);
+  }
+
+  function openCalendarEventWith(provider, ev) {
+    if (provider === 'google') {
+      openExternalCalendarURL(googleCalendarURL(ev), 'Google Calendar');
+    } else if (provider === 'outlook') {
+      openExternalCalendarURL(outlookCalendarURL(ev), 'Outlook Calendar');
+    } else {
+      openDeviceICS(ev);
+    }
+  }
+
+  function openCalendarDialog(ev) {
+    pendingCalendarEvent = ev;
+    $('#calEventPreview').textContent = `${ev.summary} · ${ev.rangeLabel}`;
+    const rec = isAppleDevice ? 'ics' : 'google';
+    document.querySelectorAll('[data-rec]').forEach(el => {
+      el.classList.toggle('hidden', el.dataset.rec !== rec);
+    });
+    const devHint = $('#calDeviceHint');
+    if (devHint) {
+      devHint.textContent = isAppleDevice
+        ? 'Apre direttamente Calendario Apple su iPhone, iPad e Mac'
+        : isAndroidDevice
+          ? 'Invia a Samsung Calendar o altre app calendario del dispositivo (.ics)'
+          : 'Scarica file .ics compatibile con Apple Calendar, Thunderbird e altri';
+    }
+    const chk = $('#calRememberCheck');
+    if (chk) chk.checked = true;
+    $('#calendarBackdrop').hidden = false;
+  }
+
+  function closeCalendarDialog() {
+    $('#calendarBackdrop').hidden = true;
+    pendingCalendarEvent = null;
+  }
+
+  function dispatchCalendarEvent(ev) {
+    if (state.calendarProvider !== 'ask') {
+      openCalendarEventWith(state.calendarProvider, ev);
+      return;
+    }
+    openCalendarDialog(ev);
+  }
+
   function exportReminderICS(cluster, opt) {
     const d0 = reminderTime(opt);
     const vacText = opt.vacDays.length ? `Ferie da richiedere: ${fmtVacationList(opt.vacDays)}.` : 'Nessun giorno di ferie richiesto.';
     const desc = `${cluster.name}: ${optionHeadline(opt)} (${fmtShort(opt.start)} → ${fmtShort(opt.end)}).\n${vacText}`;
-    const event = makeVEvent({
+    dispatchCalendarEvent({
       uid: `rem-${cluster.id}-${opt.key}@settimanacorta`,
       start: d0,
       endExclusive: d0 + DAY,
       summary: opt.cost > 0 ? `Chiedi ferie: ${cluster.name}` : `Promemoria ponte: ${cluster.name}`,
       description: desc,
       alarm: `Promemoria ferie per ${cluster.name}`,
+      filename: `promemoria-${cluster.id}.ics`,
+      rangeLabel: fmtFull(d0, true),
+      toastLabel: `Promemoria (${state.leadDays} gg prima)`,
     });
-    downloadICSFile(`promemoria-${cluster.id}.ics`, wrapICS([event]));
-    showSnackbar(`Promemoria (${state.leadDays} gg prima) scaricato (.ics)`);
   }
 
   function exportVacationICS(cluster, opt) {
     const vacText = opt.vacDays.length ? `Ferie: ${fmtVacationList(opt.vacDays)}.` : 'Weekend lungo senza ferie.';
     const desc = `${optionHeadline(opt)}.\n${vacText}`;
-    const event = makeVEvent({
+    dispatchCalendarEvent({
       uid: `vac-${cluster.id}-${opt.key}@settimanacorta`,
       start: opt.start,
       endExclusive: opt.end + DAY,
       summary: `Ponte ${cluster.name} (${opt.len} gg)`,
       description: desc,
       alarm: null,
+      filename: `ponte-${cluster.id}.ics`,
+      rangeLabel: `${fmtShort(opt.start)} → ${fmtShort(opt.end)}`,
+      toastLabel: `Evento ponte (${fmtDayMonth(opt.start)} – ${fmtDayMonth(opt.end)})`,
     });
-    downloadICSFile(`ponte-${cluster.id}.ics`, wrapICS([event]));
-    showSnackbar(`Evento ponte (${fmtDayMonth(opt.start)} – ${fmtDayMonth(opt.end)}) scaricato`);
   }
 
   function exportYearPlanICS() {
@@ -1559,6 +1657,12 @@
       return `<button type="button" class="wd-pill ${active ? 'active' : ''}" data-rest-day="${dayIdx}" aria-pressed="${active}">${cap(WD3[dayIdx])}</button>`;
     }).join('');
 
+    document.querySelectorAll('#calProviderGroup button').forEach(btn => {
+      const active = btn.dataset.calProvider === state.calendarProvider;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+
     document.querySelectorAll('#leadDaysGroup button').forEach(btn => {
       const val = Number(btn.dataset.lead);
       btn.classList.toggle('active', val === state.leadDays);
@@ -1955,6 +2059,34 @@
       return;
     }
 
+    // Calendario predefinito nelle Impostazioni
+    const calProvBtn = e.target.closest('[data-cal-provider]');
+    if (calProvBtn) {
+      state.calendarProvider = calProvBtn.dataset.calProvider;
+      persist();
+      renderSettingsDialog();
+      return;
+    }
+
+    // Scelta calendario nel dialog "Aggiungi al calendario"
+    const calActionBtn = e.target.closest('[data-cal-action]');
+    if (calActionBtn && pendingCalendarEvent) {
+      const provider = calActionBtn.dataset.calAction;
+      const ev = pendingCalendarEvent;
+      if ($('#calRememberCheck')?.checked) {
+        state.calendarProvider = provider;
+        persist();
+      }
+      closeCalendarDialog();
+      openCalendarEventWith(provider, ev);
+      return;
+    }
+
+    if (e.target.closest('#calClose') || e.target === $('#calendarBackdrop')) {
+      closeCalendarDialog();
+      return;
+    }
+
     // Anticipo promemoria
     const leadBtn = e.target.closest('[data-lead]');
     if (leadBtn) {
@@ -1982,6 +2114,7 @@
     if (e.target.closest('#settingsReset')) {
       state.restDays = [0, 6];
       state.leadDays = 14;
+      state.calendarProvider = 'ask';
       state.closures = [];
       persist();
       resetDataCache();
@@ -2065,14 +2198,16 @@
   document.addEventListener('keydown', e => {
     const patronOpen = !$('#patronBackdrop').hidden;
     const settingsOpen = !$('#settingsBackdrop').hidden;
+    const calOpen = !$('#calendarBackdrop').hidden;
 
     if (e.key === 'Escape') {
       if (patronOpen) closePatronDialog();
       if (settingsOpen) closeSettingsDialog();
+      if (calOpen) closeCalendarDialog();
       return;
     }
 
-    if (patronOpen || settingsOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (patronOpen || settingsOpen || calOpen || e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
 

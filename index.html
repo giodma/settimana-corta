@@ -228,7 +228,18 @@
         </div>
 
         <div class="settings-section">
-          <h3>Anticipo promemoria calendario (.ics)</h3>
+          <h3>Calendario predefinito</h3>
+          <p class="settings-hint">Scegli dove aprire gli eventi quando tocchi "Salva ponte" o "Promemoria".</p>
+          <div class="segmented full-seg" id="calProviderGroup" role="group" aria-label="Calendario predefinito">
+            <button type="button" data-cal-provider="ask">Chiedi</button>
+            <button type="button" data-cal-provider="google">Google</button>
+            <button type="button" data-cal-provider="outlook">Outlook</button>
+            <button type="button" data-cal-provider="ics">App / .ics</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Anticipo promemoria calendario</h3>
           <p class="settings-hint">Quanti giorni prima del ponte vuoi ricevere l'avviso per chiedere le ferie.</p>
           <div class="segmented full-seg" id="leadDaysGroup" role="group" aria-label="Anticipo promemoria">
             <button type="button" data-lead="7">7 gg</button>
@@ -269,6 +280,60 @@
       <div class="dialog-footer">
         <button id="settingsReset" class="m3-btn text" type="button">Ripristina predefiniti</button>
         <button id="settingsDone" class="m3-btn filled" type="button">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dialog Material 3: Aggiungi al calendario -->
+  <div id="calendarBackdrop" class="dialog-backdrop" hidden>
+    <div class="m3-dialog cal-dialog" role="dialog" aria-modal="true" aria-labelledby="calDialogTitle">
+      <div class="dialog-header">
+        <div>
+          <h2 id="calDialogTitle">Aggiungi al calendario</h2>
+          <p id="calEventPreview" class="dialog-sub"></p>
+        </div>
+        <button id="calClose" class="icon-btn" type="button" aria-label="Chiudi">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="dialog-body cal-chooser-body">
+        <div class="cal-options" id="calOptions">
+          <button type="button" class="cal-option-btn" data-cal-action="google">
+            <span class="cal-opt-icon google" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/><path d="M9.5 15l1.8 1.8 3.5-3.6"/></svg>
+            </span>
+            <span class="cal-opt-text">
+              <strong>Google Calendar <span class="rec-tag hidden" data-rec="google">Consigliato</span></strong>
+              <small>Apre subito l'evento precompilato su Google Calendar (1 tap su Salva)</small>
+            </span>
+          </button>
+
+          <button type="button" class="cal-option-btn" data-cal-action="outlook">
+            <span class="cal-opt-icon outlook" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/><circle cx="12" cy="15" r="2.2"/></svg>
+            </span>
+            <span class="cal-opt-text">
+              <strong>Outlook Calendar</strong>
+              <small>Apre subito l'evento precompilato su Microsoft Outlook</small>
+            </span>
+          </button>
+
+          <button type="button" class="cal-option-btn" data-cal-action="ics">
+            <span class="cal-opt-icon device" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 17h6M8 8h8M8 12h5"/></svg>
+            </span>
+            <span class="cal-opt-text">
+              <strong>Calendario dispositivo (.ics) <span class="rec-tag hidden" data-rec="ics">Consigliato</span></strong>
+              <small id="calDeviceHint">Apple Calendar, Samsung Calendar o condivisione diretta .ics</small>
+            </span>
+          </button>
+        </div>
+
+        <label class="remember-row">
+          <input id="calRememberCheck" type="checkbox" checked />
+          <span>Usa sempre questo calendario (modificabile in Impostazioni)</span>
+        </label>
       </div>
     </div>
   </div>

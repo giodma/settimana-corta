@@ -1,4 +1,4 @@
-const CACHE = 'settimana-corta-v7';
+const CACHE = 'settimana-corta-v8';
 const ASSETS = [
   '/',
   '/style.css',
