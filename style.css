@@ -189,7 +189,7 @@ button, input, select {
   position: sticky;
   top: 0;
   z-index: 30;
-  padding-top: env(safe-area-inset-top, 0px);
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
   background: var(--md-bg);
   transition: background-color 0.2s var(--ease-standard), box-shadow 0.2s var(--ease-standard);
 }
@@ -200,7 +200,7 @@ button, input, select {
 }
 
 .top-bar-inner {
-  max-width: 780px;
+  max-width: 1120px;
   margin: 0 auto;
   height: 64px;
   padding: 0 16px;
@@ -314,9 +314,9 @@ button, input, select {
 /* ---------- Main Shell ---------- */
 
 .shell {
-  max-width: 780px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 12px 16px calc(env(safe-area-inset-bottom, 0px) + 56px);
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 56px) max(16px, env(safe-area-inset-left, 0px));
 }
 
 .intro { margin-bottom: 18px; }
@@ -438,9 +438,20 @@ button, input, select {
   font-weight: 600;
 }
 
+/* ---------- Overview Grid (Planner + Hero) ---------- */
+
+.overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.overview-grid:empty { display: none; }
+
 /* ---------- Planner & Optimizer Card ---------- */
 
-.planner-card { margin-bottom: 18px; }
+.planner-card { margin-bottom: 0; min-width: 0; }
 .planner-card:empty { display: none; }
 
 .planner-surface {
@@ -770,6 +781,7 @@ button, input, select {
 
 .bridge-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 
@@ -779,6 +791,9 @@ button, input, select {
   border-radius: var(--md-radius-lg);
   padding: 18px;
   box-shadow: var(--md-shadow-1);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   transition: box-shadow 0.2s var(--ease-standard), border-color 0.2s var(--ease-standard);
 }
 
@@ -1663,10 +1678,156 @@ summary:focus-visible {
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
+.hero-card { margin-bottom: 0; min-width: 0; }
+.hero-surface { height: 100%; display: flex; flex-direction: column; }
+.hero-surface .card-actions { margin-top: auto; }
+.bridge-card .card-actions { margin-top: auto; }
+.bridge-card .strip-scroll {
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 14px;
+}
+.bridge-card .strip-scroll:last-child { margin-bottom: 0; }
+.strip .day { scroll-snap-align: start; }
+
 @media (max-width: 520px) {
   .metric-box strong { font-size: 17px; }
   .card-actions .m3-btn { flex: 1 1 auto; }
   .card-actions .spacer { display: none; }
+}
+
+/* ---------- Schermi pieghevoli: Cover Screen stretto (es. Galaxy Z Fold / Pixel Fold chiuso <= 380px) ---------- */
+
+@media (max-width: 380px) {
+  .top-bar-inner {
+    padding: 0 10px;
+    gap: 4px;
+  }
+  .brand-mark { width: 32px; height: 32px; border-radius: 10px; }
+  .year-stepper { padding: 3px; gap: 2px; }
+  .year-stepper button { width: 30px; height: 30px; }
+  .year-stepper .yr { min-width: 48px; font-size: 15px; }
+  .icon-btn { width: 36px; height: 36px; }
+  .shell {
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+  .segmented button { padding: 0 9px; font-size: 12px; }
+  .m3-chip { padding: 0 10px; font-size: 12.5px; }
+  .bridge-card,
+  .hero-surface,
+  .planner-surface { padding: 14px; }
+  .date-tile { min-width: 46px; padding: 6px 4px; }
+  .date-tile b { font-size: 19px; }
+  .metric-box { padding: 8px 8px; }
+  .metric-box strong { font-size: 15px; }
+  .hero-stat-pill { min-width: 68px; padding: 8px 10px; }
+  .hero-stat-pill b { font-size: 24px; }
+}
+
+/* ---------- Material 3 Medium / Unfolded Foldable (es. Z Fold 8 / Pixel Fold 11 aperto >= 680px) ---------- */
+
+@media (min-width: 680px) {
+  .top-bar-inner { padding: 0 24px; }
+  .shell {
+    padding: 16px max(24px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 64px) max(24px, env(safe-area-inset-left, 0px));
+  }
+  .bridge-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .bridge-list .empty-state { grid-column: 1 / -1; }
+  .bridge-card .strip {
+    grid-auto-columns: minmax(34px, 1fr);
+    gap: 5px;
+  }
+  .bridge-card .day { padding: 7px 2px 6px; border-radius: 10px; }
+  .bridge-card .day b { font-size: 15px; }
+  .bridge-card .card-actions .spacer { display: none; }
+  .bridge-card .card-actions .m3-btn {
+    padding: 0 12px;
+    font-size: 12.5px;
+    height: 36px;
+  }
+  .weekend-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+}
+
+/* ---------- Material 3 Expanded / Foldable Landscape & Tablet (>= 880px) ---------- */
+
+@media (min-width: 880px) {
+  .overview-grid:has(.planner-surface:not(.compact)):has(.hero-surface) {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .overview-grid:has(.planner-surface:not(.compact)):has(.hero-surface) .planner-surface {
+    height: 100%;
+    justify-content: space-between;
+  }
+  .overview-grid:has(.planner-surface:not(.compact)):has(.hero-surface) .hero-surface .strip {
+    grid-auto-columns: minmax(34px, 1fr);
+    gap: 5px;
+  }
+  .overview-grid:has(.planner-surface:not(.compact)):has(.hero-surface) .hero-surface .day {
+    padding: 7px 2px 6px;
+    border-radius: 10px;
+  }
+  .overview-grid:has(.planner-surface:not(.compact)):has(.hero-surface) .hero-surface .day b {
+    font-size: 15px;
+  }
+}
+
+@media (min-width: 980px) {
+  .calendar-view {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .bridge-card .card-actions .spacer { display: block; }
+}
+
+/* ---------- Native Foldable APIs: Dual-Screen / Book Posture (cerniera verticale) ---------- */
+
+@media (horizontal-viewport-segments: 2) {
+  .bridge-list,
+  .overview-grid:has(.planner-surface:not(.compact)):has(.hero-surface) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: max(24px, calc(env(viewport-segment-left 1 0, 50vw) - env(viewport-segment-right 0 0, 50vw) + 24px));
+  }
+  .calendar-view {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: max(24px, calc(env(viewport-segment-left 1 0, 50vw) - env(viewport-segment-right 0 0, 50vw) + 24px));
+  }
+  /* Evita che i dialog vengano tagliati dalla piega verticale: posizionali sul pannello destro */
+  .dialog-backdrop {
+    justify-items: end;
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+  }
+  .m3-dialog {
+    max-width: min(470px, calc(env(viewport-segment-width 1 0, 48vw) - 24px));
+  }
+}
+
+/* ---------- Native Foldable APIs: Tabletop / Flex Mode (cerniera orizzontale) ---------- */
+
+@media (vertical-viewport-segments: 2) {
+  .dialog-backdrop {
+    align-items: end;
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  }
+  .m3-dialog {
+    max-height: min(46dvh, calc(env(viewport-segment-height 0 1, 46dvh) - 20px));
+  }
+}
+
+/* ---------- Split-Screen / Multi-Window ridotto in altezza ---------- */
+
+@media (max-height: 540px) {
+  .top-bar-inner { height: 52px; }
+  .dialog-backdrop { padding: 8px; }
+  .m3-dialog { max-height: 94dvh; }
+  .dialog-header { padding: 14px 16px 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
