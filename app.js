@@ -69,6 +69,7 @@
     download: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M4 19h16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     copy: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
     share: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="18" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="19" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.3 10.8l7.4-4.6M8.3 13.2l7.4 4.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+    bookmark: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-3.8L6 21V4.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
     trash: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>',
   };
 
@@ -141,19 +142,22 @@
 
   const state = {
     year: THIS_YEAR,
-    view: saved.view === 'calendar' ? 'calendar' : 'list',
+    view: ['list', 'calendar', 'plans'].includes(saved.view) ? saved.view : 'list',
     maxCost: [3, 4, 5].includes(saved.maxCost) ? saved.maxCost : 4,
     includeLongWeekends: saved.includeLongWeekends !== false,
     patron: saved.patron || null,
     theme: saved.theme || 'auto',
     budget: Number.isFinite(saved.budget) && saved.budget > 0 ? saved.budget : 10,
+    annualLeave: Number.isFinite(saved.annualLeave) && saved.annualLeave > 0 ? saved.annualLeave : 0,
     optStrategy: saved.optStrategy === 'more_breaks' ? 'more_breaks' : 'max_days',
     leadDays: [7, 14, 30, 60].includes(saved.leadDays) ? saved.leadDays : 14,
     calendarProvider: ['ask', 'google', 'outlook', 'ics'].includes(saved.calendarProvider) ? saved.calendarProvider : 'ask',
     restDays: validRestDays.length ? validRestDays : defaultRestDays,
     closures: Array.isArray(saved.closures) ? saved.closures : [],
     planned: saved.planned && typeof saved.planned === 'object' ? saved.planned : {},
+    savedPlans: saved.savedPlans && typeof saved.savedPlans === 'object' ? saved.savedPlans : {},
     selectedOpt: {},
+    onlyPlanned: false,
   };
 
   function persist() {
@@ -165,12 +169,14 @@
         patron: state.patron,
         theme: state.theme,
         budget: state.budget,
+        annualLeave: state.annualLeave,
         optStrategy: state.optStrategy,
         leadDays: state.leadDays,
         calendarProvider: state.calendarProvider,
         restDays: state.restDays,
         closures: state.closures,
         planned: state.planned,
+        savedPlans: state.savedPlans,
       }));
     } catch {
       // ignore
@@ -544,19 +550,13 @@
     return best;
   }
 
-  /* ---------- Ottimizzatore automatico del budget (DP zaino) ---------- */
+  /* ---------- Ottimizzatore automatico (DP zaino) & Piani salvati ---------- */
 
-  function optimizeYearPlan() {
-    const list = bridgesForYear(state.year).filter(c => !c.isPast);
-    if (!list.length) {
-      showSnackbar(`Nessun ponte futuro da ottimizzare nel ${state.year}`);
-      return;
-    }
+  function computeOptimalPlan(year, budget, strategy) {
+    const list = bridgesForYear(year).filter(c => !c.isPast);
+    if (!list.length) return null;
 
-    const B = Math.max(1, Math.min(60, state.budget));
-    const strategy = state.optStrategy;
-
-    // dp[b] = miglior piano usando esattamente/al massimo b giorni di ferie
+    const B = Math.max(1, Math.min(60, budget));
     let dp = Array.from({ length: B + 1 }, () => ({
       score: 0,
       daysOff: 0,
@@ -573,14 +573,12 @@
     };
 
     for (const cluster of list) {
-      // Considera opzioni con almeno 1 giorno di ferie (o super-ponti gratis >= 4 gg)
       const usableOpts = cluster.options.filter(o => o.cost > 0 || o.len >= 4);
-      // Per opzioni con stesso costo e stessa lunghezza, preferisci quella dentro l'anno
       const bestByCost = new Map();
       for (const o of usableOpts) {
         const cur = bestByCost.get(o.cost);
-        const inYear = o.vacDays.every(d => new Date(d).getUTCFullYear() === state.year);
-        if (!cur || o.len > cur.len || (o.len === cur.len && inYear && !cur.vacDays.every(d => new Date(d).getUTCFullYear() === state.year))) {
+        const inYear = o.vacDays.every(d => new Date(d).getUTCFullYear() === year);
+        if (!cur || o.len > cur.len || (o.len === cur.len && inYear && !cur.vacDays.every(d => new Date(d).getUTCFullYear() === year))) {
           bestByCost.set(o.cost, o);
         }
       }
@@ -616,8 +614,18 @@
     for (let b = 1; b <= B; b++) {
       if (isBetter(dp[b], best)) best = dp[b];
     }
+    return best;
+  }
 
-    if (!best.picks.length) {
+  function optimizeYearPlan() {
+    const list = bridgesForYear(state.year).filter(c => !c.isPast);
+    if (!list.length) {
+      showSnackbar(`Nessun ponte futuro da ottimizzare nel ${state.year}`);
+      return;
+    }
+    const B = Math.max(1, Math.min(60, state.budget));
+    const best = computeOptimalPlan(state.year, B, state.optStrategy);
+    if (!best || !best.picks.length) {
       showSnackbar(`Con ${pl(B, 'giorno di ferie', 'giorni di ferie')} non ci sono ponti selezionabili nel ${state.year}`);
       return;
     }
@@ -633,19 +641,122 @@
     showSnackbar(`Piano ottimizzato: ${pl(best.breaks, 'ponte', 'ponti')} · ${best.vacUsed}g ferie → ${best.daysOff}g a casa`);
   }
 
-  /* ---------- Copia riepilogo HR/WhatsApp & Condivisione URL ---------- */
+  function formatRatio(totalVac, totalOff) {
+    if (totalVac <= 0) return 'Gratis';
+    return `${(totalOff / totalVac).toFixed(1).replace('.0', '')}×`;
+  }
 
-  function getPlannedItems(year) {
+  function resolvePlanItems(year, planMap) {
+    if (!planMap || typeof planMap !== 'object') return [];
     const list = bridgesForYear(year);
-    const yearPlan = state.planned[year] || {};
     const items = [];
     for (const c of list) {
-      const k = yearPlan[c.id];
+      const k = planMap[c.id];
       if (!k) continue;
       const opt = c.options.find(o => o.key === k) || getActiveOption(c);
       items.push({ cluster: c, opt });
     }
     return items;
+  }
+
+  function getSavedPlansForYear(year) {
+    const arr = state.savedPlans[year];
+    return Array.isArray(arr) ? arr : [];
+  }
+
+  function picksSignature(picksObj) {
+    const keys = Object.keys(picksObj || {}).sort();
+    return keys.map(k => `${k}:${picksObj[k]}`).join('|');
+  }
+
+  function savePlanSnapshot(name, picksObj) {
+    const cleanName = name.trim();
+    if (!cleanName || !Object.keys(picksObj || {}).length) return false;
+    if (!Array.isArray(state.savedPlans[state.year])) state.savedPlans[state.year] = [];
+    state.savedPlans[state.year].unshift({
+      id: `sp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: cleanName,
+      createdAt: Date.now(),
+      picks: { ...picksObj },
+    });
+    persist();
+    return true;
+  }
+
+  function generateStrategyComparison() {
+    const B = Math.max(1, Math.min(60, state.budget));
+    const planA = computeOptimalPlan(state.year, B, 'max_days');
+    const planB = computeOptimalPlan(state.year, B, 'more_breaks');
+    if ((!planA || !planA.picks.length) && (!planB || !planB.picks.length)) {
+      showSnackbar(`Nessuna combinazione calcolabile nel ${state.year} con ${pl(B, 'giorno', 'giorni')}`);
+      return;
+    }
+
+    const existing = getSavedPlansForYear(state.year);
+    const existingSigs = new Set(existing.map(p => picksSignature(p.picks)));
+    let added = 0;
+
+    const addIfNew = (plan, label) => {
+      if (!plan || !plan.picks.length) return;
+      const picks = {};
+      plan.picks.forEach(p => { picks[p.id] = p.key; });
+      const sig = picksSignature(picks);
+      if (existingSigs.has(sig)) return;
+      existingSigs.add(sig);
+      savePlanSnapshot(label, picks);
+      added++;
+    };
+
+    addIfNew(planB, `Più pause (${B}g max)`);
+    addIfNew(planA, `Più giorni a casa (${B}g max)`);
+
+    state.view = 'plans';
+    persist();
+    render();
+    showSnackbar(added
+      ? `Generate ${pl(added, 'nuova combinazione', 'nuove combinazioni')} da confrontare`
+      : 'Queste due combinazioni sono già salvate nei tuoi piani');
+  }
+
+  function openSavePlanDialog() {
+    const items = getPlannedItems(state.year);
+    if (!items.length) {
+      showSnackbar('Seleziona almeno un ponte prima di salvare un piano');
+      return;
+    }
+    const { totalVac, totalOff } = calcPlanTotals(items);
+    const count = getSavedPlansForYear(state.year).length + 1;
+    $('#savePlanPreview').textContent = `${pl(items.length, 'ponte', 'ponti')} · ${totalVac}g ferie → ${totalOff}g a casa`;
+    const input = $('#savePlanName');
+    input.value = `Piano ${String.fromCharCode(64 + Math.min(count, 26))} (${totalVac}g → ${totalOff}g)`;
+    $('#savePlanBackdrop').hidden = false;
+    setTimeout(() => { input.focus(); input.select(); }, 40);
+  }
+
+  function closeSavePlanDialog() {
+    $('#savePlanBackdrop').hidden = true;
+  }
+
+  function jumpToBridgeCard(cid) {
+    if (state.view !== 'list') {
+      state.view = 'list';
+      state.onlyPlanned = false;
+      persist();
+      renderTopAndControls();
+      renderListOrCalendar();
+    }
+    const card = document.querySelector(`[data-card="${cid}"]`);
+    if (!card) return;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.remove('flash-focus');
+    void card.offsetWidth;
+    card.classList.add('flash-focus');
+  }
+
+  /* ---------- Copia riepilogo HR/WhatsApp & Condivisione URL ---------- */
+
+  function getPlannedItems(year) {
+    return resolvePlanItems(year, state.planned[year]);
   }
 
   function calcPlanTotals(items) {
@@ -679,12 +790,15 @@
     return ok;
   }
 
-  async function copyPlanForHR() {
-    const items = getPlannedItems(state.year);
+  async function copyPlanForHR(customItems = null, customTitle = null) {
+    const items = customItems || getPlannedItems(state.year);
     if (!items.length) return;
     const { totalVac, totalOff } = calcPlanTotals(items);
+    const header = customTitle
+      ? `${customTitle} — ${state.year} (Settimana Corta)`
+      : `Piano ferie ${state.year} (Settimana Corta)`;
     const lines = [
-      `Piano ferie ${state.year} (Settimana Corta)`,
+      header,
       '',
       ...items.map(({ cluster, opt }) => {
         const vacStr = opt.cost === 0 ? '0 ferie (weekend lungo)' : fmtVacationList(opt.vacDays);
@@ -697,8 +811,8 @@
     showSnackbar(ok ? 'Riepilogo ferie copiato negli appunti' : 'Impossibile copiare negli appunti');
   }
 
-  async function sharePlanLink() {
-    const items = getPlannedItems(state.year);
+  async function sharePlanLink(customItems = null, customTitle = null) {
+    const items = customItems || getPlannedItems(state.year);
     const url = new URL(location.href);
     url.search = '';
     url.searchParams.set('y', String(state.year));
@@ -719,7 +833,7 @@
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `Piano ferie ${state.year} — Settimana Corta`,
+          title: customTitle ? `${customTitle} (${state.year}) — Settimana Corta` : `Piano ferie ${state.year} — Settimana Corta`,
           text: `Ecco il mio piano ponti ${state.year} su Settimana Corta`,
           url: shareUrl,
         });
@@ -1168,14 +1282,31 @@
       customChip.classList.add('hidden');
     }
 
-    // View switch (Lista / Calendario)
+    // View switch (Lista / Calendario / I miei piani)
+    const savedCount = getSavedPlansForYear(state.year).length;
+    const plansBtn = $('#plansTabBtn');
+    if (plansBtn) {
+      plansBtn.textContent = savedCount ? `I miei piani (${savedCount})` : 'I miei piani';
+    }
     document.querySelectorAll('#viewSwitch button').forEach(btn => {
       const active = btn.dataset.view === state.view;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', String(active));
     });
 
-    // Mostra legenda Chiusura solo se ci sono chiusure nell'anno o in generale
+    // Chip "Solo pianificati" (visibile in vista Lista quando almeno un ponte è pianificato)
+    const plannedCount = getPlannedItems(state.year).length;
+    if (!plannedCount) state.onlyPlanned = false;
+    const onlyBtn = $('#onlyPlannedChip');
+    if (onlyBtn) {
+      const showOnly = state.view === 'list' && plannedCount > 0;
+      onlyBtn.classList.toggle('hidden', !showOnly);
+      onlyBtn.classList.toggle('active', state.onlyPlanned);
+      onlyBtn.setAttribute('aria-pressed', String(state.onlyPlanned));
+    }
+
+    // Nascondi legenda colori nella scheda "I miei piani"
+    $('#legendWrap')?.classList.toggle('hidden', state.view === 'plans');
     $('#legendCompany').classList.toggle('hidden', state.closures.length === 0);
   }
 
@@ -1217,9 +1348,37 @@
     }
 
     const { totalVac, totalOff } = calcPlanTotals(items);
-    const ratio = totalVac > 0 ? `${(totalOff / totalVac).toFixed(1).replace('.0', '')}×` : '∞';
+    const ratio = formatRatio(totalVac, totalOff);
     const pct = Math.min(100, Math.round((totalVac / Math.max(1, state.budget)) * 100));
     const over = totalVac > state.budget;
+
+    const pickedListHTML = `
+      <div class="planner-picked-list" aria-label="Ponti selezionati nel piano">
+        ${items.map(({ cluster, opt }) => {
+          const detail = opt.cost === 0
+            ? `${fmtDayMonth(opt.start)} – ${fmtDayMonth(opt.end)} · Gratis (${opt.len}g)`
+            : `${fmtDayMonth(opt.start)} – ${fmtDayMonth(opt.end)} · ${opt.cost}g ferie → ${opt.len}g`;
+          return `
+            <div class="planner-picked-item">
+              <button type="button" class="planner-picked-jump" data-jump-bridge="${cluster.id}" title="Vai al ponte nella lista">
+                <strong>${escHTML(cluster.name)}</strong>
+                <small>${escHTML(detail)}</small>
+              </button>
+              <button type="button" class="mini-icon-btn" data-save-cal="${cluster.id}" aria-label="Aggiungi ${escHTML(cluster.name)} al calendario" title="Aggiungi al calendario">${ICON.cal}</button>
+              <button type="button" class="mini-icon-btn danger" data-plan="${cluster.id}" aria-label="Rimuovi ${escHTML(cluster.name)} dal piano" title="Rimuovi dal piano">${ICON.trash}</button>
+            </div>`;
+        }).join('')}
+      </div>`;
+
+    let annualLeaveHTML = '';
+    if (state.annualLeave > 0) {
+      const rem = state.annualLeave - totalVac;
+      if (rem >= 0) {
+        annualLeaveHTML = `<div class="annual-leave-note">Ti restano <strong>${pl(rem, 'giorno', 'giorni')}</strong> sui ${state.annualLeave} annuali per estate o altri viaggi.</div>`;
+      } else {
+        annualLeaveHTML = `<div class="annual-leave-note over">Attenzione: superi il tuo monte ferie annuale (${state.annualLeave} gg) di <strong>${pl(-rem, 'giorno', 'giorni')}</strong>.</div>`;
+      }
+    }
 
     $('#planner').innerHTML = `
       <div class="planner-surface">
@@ -1232,14 +1391,17 @@
             </div>
           </div>
           <div class="planner-actions">
-            <button class="m3-btn filled" type="button" id="exportPlanBtn">
-              ${ICON.download}<span>Esporta .ics</span>
+            <button class="m3-btn filled" type="button" id="saveCurrentPlanBtn" title="Salva questa combinazione per confrontarla con altre">
+              ${ICON.bookmark}<span>Salva piano</span>
             </button>
             <button class="m3-btn tonal" type="button" id="copyPlanBtn" title="Copia riepilogo pronto per HR o WhatsApp">
               ${ICON.copy}<span>Copia testo</span>
             </button>
             <button class="m3-btn outlined" type="button" id="sharePlanBtn" title="Condividi il link di questo piano">
               ${ICON.share}<span>Condividi</span>
+            </button>
+            <button class="m3-btn outlined" type="button" id="exportPlanBtn" title="Scarica tutti gli eventi del piano in un file .ics">
+              ${ICON.download}<span>Esporta .ics</span>
             </button>
           </div>
         </div>
@@ -1258,6 +1420,9 @@
             <strong>${ratio}</strong>
           </div>
         </div>
+
+        ${annualLeaveHTML}
+        ${pickedListHTML}
 
         <div class="budget-bar-wrap">
           <div class="budget-track" aria-label="Ferie usate rispetto al limite annuale">
@@ -1557,6 +1722,106 @@
       </details>`;
   }
 
+  function renderPlansView() {
+    const plansEl = $('#plansView');
+    const savedList = getSavedPlansForYear(state.year);
+    const activeItems = getPlannedItems(state.year);
+    const activeSig = picksSignature(state.planned[state.year]);
+
+    const toolbarHTML = `
+      <div class="plans-toolbar">
+        <p>${savedList.length ? `${pl(savedList.length, 'combinazione salvata', 'combinazioni salvate')} per il ${state.year}` : `Confronta più combinazioni di ponti per il ${state.year}`}</p>
+        <div class="plans-toolbar-actions">
+          ${activeItems.length ? `
+            <button class="m3-btn filled" type="button" id="saveCurrentPlanFromTab">
+              ${ICON.bookmark}<span>Salva piano attuale</span>
+            </button>` : ''}
+          <button class="m3-btn tonal" type="button" id="compareStrategiesBtn">
+            ${ICON.spark}<span>Confronta Piano A vs B</span>
+          </button>
+        </div>
+      </div>`;
+
+    if (!savedList.length) {
+      plansEl.innerHTML = `
+        ${toolbarHTML}
+        <div class="plans-empty">
+          <h3>Nessuna combinazione salvata per il ${state.year}</h3>
+          <p>Seleziona alcuni ponti e clicca <strong>Salva combinazione</strong>, oppure genera subito un confronto automatico tra <em>Più giorni a casa</em> e <em>Più pause nell'anno</em>.</p>
+          <button class="m3-btn filled" type="button" id="compareStrategiesEmptyBtn">
+            ${ICON.spark}<span>Genera confronto Piano A vs B</span>
+          </button>
+        </div>`;
+      return;
+    }
+
+    const enriched = savedList.map(plan => {
+      const items = resolvePlanItems(state.year, plan.picks);
+      const totals = calcPlanTotals(items);
+      const efficiency = totals.totalVac > 0 ? totals.totalOff / totals.totalVac : (totals.totalOff > 0 ? 999 : 0);
+      return { plan, items, totals, efficiency, isActive: Boolean(activeSig) && picksSignature(plan.picks) === activeSig };
+    });
+
+    const maxDays = enriched.length > 1 ? Math.max(...enriched.map(x => x.totals.totalOff)) : -1;
+    const maxEff = enriched.length > 1 ? Math.max(...enriched.map(x => x.efficiency)) : -1;
+
+    plansEl.innerHTML = `
+      ${toolbarHTML}
+      <div class="plans-grid">
+        ${enriched.map(({ plan, items, totals, efficiency, isActive }) => {
+          const badges = [];
+          if (isActive) badges.push('<span class="plan-tag active">Attivo</span>');
+          if (enriched.length > 1 && efficiency === maxEff && totals.totalOff > 0) badges.push('<span class="plan-tag best">Miglior rendimento</span>');
+          if (enriched.length > 1 && totals.totalOff === maxDays && totals.totalOff > 0) badges.push('<span class="plan-tag longest">Più giorni a casa</span>');
+
+          return `
+            <article class="saved-plan-card ${isActive ? 'active-match' : ''}">
+              <div class="saved-plan-head">
+                <div>
+                  <h3>${escHTML(plan.name)}</h3>
+                  ${badges.length ? `<div class="saved-plan-badges">${badges.join('')}</div>` : ''}
+                </div>
+                <button type="button" class="mini-icon-btn danger" data-delete-saved="${escHTML(plan.id)}" aria-label="Elimina piano ${escHTML(plan.name)}" title="Elimina combinazione">${ICON.trash}</button>
+              </div>
+
+              <div class="saved-plan-metrics">
+                <div class="metric-box accent-vac">
+                  <span>Ferie</span>
+                  <strong>${totals.totalVac} gg</strong>
+                </div>
+                <div class="metric-box accent-off">
+                  <span>A casa</span>
+                  <strong>${totals.totalOff} gg</strong>
+                </div>
+                <div class="metric-box accent-ratio">
+                  <span>Resa</span>
+                  <strong>${formatRatio(totals.totalVac, totals.totalOff)}</strong>
+                </div>
+              </div>
+
+              <div class="saved-plan-items">
+                ${items.length ? items.map(({ cluster, opt }) => `
+                  <div class="saved-bridge-row">
+                    <div>
+                      <strong>${escHTML(cluster.name)}</strong>
+                      <small>${opt.cost === 0 ? `Gratis · ${opt.len}g` : `Ferie: ${escHTML(fmtVacationList(opt.vacDays))} → ${opt.len}g`} (${fmtDayMonth(opt.start)} – ${fmtDayMonth(opt.end)})</small>
+                    </div>
+                    <button type="button" class="mini-icon-btn" data-saved-cal="${escHTML(plan.id)}|${cluster.id}" aria-label="Aggiungi ${escHTML(cluster.name)} al calendario" title="Aggiungi al calendario">${ICON.cal}</button>
+                  </div>`).join('') : '<p style="margin:0;font-size:13px;color:var(--md-on-surface-variant);">I ponti di questo piano non rientrano nei filtri attuali.</p>'}
+              </div>
+
+              <div class="saved-plan-actions">
+                <button type="button" class="m3-btn ${isActive ? 'tonal' : 'filled'}" data-load-saved="${escHTML(plan.id)}">
+                  ${isActive ? ICON.check : ICON.plus}<span>${isActive ? 'Attivo' : 'Attiva piano'}</span>
+                </button>
+                <button type="button" class="m3-btn outlined" data-copy-saved="${escHTML(plan.id)}" title="Copia riepilogo">${ICON.copy}<span>Copia</span></button>
+                <button type="button" class="m3-btn outlined" data-share-saved="${escHTML(plan.id)}" title="Condividi link">${ICON.share}<span>Condividi</span></button>
+              </div>
+            </article>`;
+        }).join('')}
+      </div>`;
+  }
+
   function renderListOrCalendar() {
     const list = bridgesForYear(state.year);
     const shortBridges = list.filter(b => b.options.some(o => o.cost === 1)).length;
@@ -1569,18 +1834,28 @@
 
     const listEl = $('#list');
     const calEl = $('#calendarView');
+    const plansEl = $('#plansView');
+
+    listEl.classList.add('hidden');
+    calEl.classList.add('hidden');
+    plansEl.classList.add('hidden');
 
     if (state.view === 'calendar') {
       $('#listHeading').textContent = `Calendario ${state.year}`;
-      listEl.classList.add('hidden');
       calEl.classList.remove('hidden');
       renderCalendarView();
+    } else if (state.view === 'plans') {
+      $('#listHeading').textContent = `I miei piani ${state.year}`;
+      plansEl.classList.remove('hidden');
+      renderPlansView();
     } else {
-      $('#listHeading').textContent = 'Tutte le occasioni';
-      calEl.classList.add('hidden');
+      const visible = state.onlyPlanned
+        ? list.filter(b => Boolean(state.planned[b.year]?.[b.id]))
+        : list;
+      $('#listHeading').textContent = state.onlyPlanned ? 'Ponti pianificati' : 'Tutte le occasioni';
       listEl.classList.remove('hidden');
-      listEl.innerHTML = list.length
-        ? list.map(cardHTML).join('')
+      listEl.innerHTML = visible.length
+        ? visible.map(cardHTML).join('')
         : '<div class="empty-state">Nessun ponte trovato con i filtri attuali. Prova ad aumentare i giorni di ferie o includere i weekend lunghi.</div>';
     }
   }
@@ -1668,6 +1943,11 @@
       btn.classList.toggle('active', val === state.leadDays);
       btn.setAttribute('aria-pressed', String(val === state.leadDays));
     });
+
+    const alInput = $('#annualLeaveInput');
+    if (alInput && document.activeElement !== alInput) {
+      alInput.value = state.annualLeave > 0 ? String(state.annualLeave) : '';
+    }
 
     const listEl = $('#closureList');
     if (!state.closures.length) {
@@ -1879,7 +2159,7 @@
       return;
     }
 
-    // Switch vista Lista / Calendario
+    // Switch vista Lista / Calendario / I miei piani
     const viewBtn = e.target.closest('[data-view]');
     if (viewBtn) {
       const nextView = viewBtn.dataset.view;
@@ -1888,6 +2168,89 @@
         persist();
         renderTopAndControls();
         renderListOrCalendar();
+      }
+      return;
+    }
+
+    // Filtro "Solo pianificati"
+    if (e.target.closest('#onlyPlannedChip')) {
+      state.onlyPlanned = !state.onlyPlanned;
+      renderTopAndControls();
+      renderListOrCalendar();
+      return;
+    }
+
+    // Vai al ponte dalla lista nel pianificatore
+    const jumpBridge = e.target.closest('[data-jump-bridge]');
+    if (jumpBridge) {
+      jumpToBridgeCard(jumpBridge.dataset.jumpBridge);
+      return;
+    }
+
+    // Salva combinazione attuale
+    if (e.target.closest('#saveCurrentPlanBtn') || e.target.closest('#saveCurrentPlanFromTab')) {
+      openSavePlanDialog();
+      return;
+    }
+
+    if (e.target.closest('#savePlanClose') || e.target.closest('#savePlanCancel') || e.target === $('#savePlanBackdrop')) {
+      closeSavePlanDialog();
+      return;
+    }
+
+    // Confronta Piano A vs B
+    if (e.target.closest('#compareStrategiesBtn') || e.target.closest('#compareStrategiesEmptyBtn')) {
+      generateStrategyComparison();
+      return;
+    }
+
+    // Azioni su un piano salvato nella scheda "I miei piani"
+    const loadSaved = e.target.closest('[data-load-saved]');
+    if (loadSaved) {
+      const plan = getSavedPlansForYear(state.year).find(p => p.id === loadSaved.dataset.loadSaved);
+      if (plan) {
+        state.planned[state.year] = { ...plan.picks };
+        Object.entries(plan.picks).forEach(([cid, k]) => { state.selectedOpt[cid] = k; });
+        persist();
+        render();
+        showSnackbar(`Piano "${plan.name}" attivato`);
+      }
+      return;
+    }
+
+    const delSaved = e.target.closest('[data-delete-saved]');
+    if (delSaved) {
+      const id = delSaved.dataset.deleteSaved;
+      state.savedPlans[state.year] = getSavedPlansForYear(state.year).filter(p => p.id !== id);
+      persist();
+      renderTopAndControls();
+      renderPlansView();
+      showSnackbar('Combinazione eliminata');
+      return;
+    }
+
+    const copySaved = e.target.closest('[data-copy-saved]');
+    if (copySaved) {
+      const plan = getSavedPlansForYear(state.year).find(p => p.id === copySaved.dataset.copySaved);
+      if (plan) copyPlanForHR(resolvePlanItems(state.year, plan.picks), plan.name);
+      return;
+    }
+
+    const shareSaved = e.target.closest('[data-share-saved]');
+    if (shareSaved) {
+      const plan = getSavedPlansForYear(state.year).find(p => p.id === shareSaved.dataset.shareSaved);
+      if (plan) sharePlanLink(resolvePlanItems(state.year, plan.picks), plan.name);
+      return;
+    }
+
+    const savedCal = e.target.closest('[data-saved-cal]');
+    if (savedCal) {
+      const [planId, cid] = savedCal.dataset.savedCal.split('|');
+      const plan = getSavedPlansForYear(state.year).find(p => p.id === planId);
+      const cluster = clusterRegistry.get(cid);
+      if (plan && cluster) {
+        const opt = cluster.options.find(o => o.key === plan.picks[cid]) || getActiveOption(cluster);
+        exportVacationICS(cluster, opt);
       }
       return;
     }
@@ -2115,6 +2478,7 @@
       state.restDays = [0, 6];
       state.leadDays = 14;
       state.calendarProvider = 'ask';
+      state.annualLeave = 0;
       state.closures = [];
       persist();
       resetDataCache();
@@ -2135,6 +2499,14 @@
   document.addEventListener('input', e => {
     if (e.target.id === 'patronSearch') {
       renderPatronPresets(e.target.value);
+    } else if (e.target.id === 'annualLeaveInput') {
+      const raw = e.target.value.trim();
+      const v = raw === '' ? 0 : parseInt(raw, 10);
+      if (Number.isFinite(v) && v >= 0 && v <= 90) {
+        state.annualLeave = v;
+        persist();
+        renderPlanner();
+      }
     } else if (e.target.id === 'budgetInput') {
       const v = parseInt(e.target.value, 10);
       if (Number.isFinite(v) && v >= 1 && v <= 60) {
@@ -2158,7 +2530,17 @@
   });
 
   document.addEventListener('submit', e => {
-    if (e.target.id === 'customPatronForm') {
+    if (e.target.id === 'savePlanForm') {
+      e.preventDefault();
+      const name = $('#savePlanName').value.trim();
+      const picks = state.planned[state.year] || {};
+      if (!name || !Object.keys(picks).length) return;
+      savePlanSnapshot(name, picks);
+      closeSavePlanDialog();
+      renderTopAndControls();
+      if (state.view === 'plans') renderPlansView();
+      showSnackbar(`"${name}" salvato in I miei piani`);
+    } else if (e.target.id === 'customPatronForm') {
       e.preventDefault();
       const name = $('#customPatronName').value.trim();
       const day = parseInt($('#customPatronDay').value, 10);
@@ -2199,15 +2581,17 @@
     const patronOpen = !$('#patronBackdrop').hidden;
     const settingsOpen = !$('#settingsBackdrop').hidden;
     const calOpen = !$('#calendarBackdrop').hidden;
+    const saveOpen = !$('#savePlanBackdrop').hidden;
 
     if (e.key === 'Escape') {
       if (patronOpen) closePatronDialog();
       if (settingsOpen) closeSettingsDialog();
       if (calOpen) closeCalendarDialog();
+      if (saveOpen) closeSavePlanDialog();
       return;
     }
 
-    if (patronOpen || settingsOpen || calOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (patronOpen || settingsOpen || calOpen || saveOpen || e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
 
@@ -2230,6 +2614,13 @@
     } else if (k === 'l') {
       if (state.view !== 'list') {
         state.view = 'list';
+        persist();
+        renderTopAndControls();
+        renderListOrCalendar();
+      }
+    } else if (k === 'm') {
+      if (state.view !== 'plans') {
+        state.view = 'plans';
         persist();
         renderTopAndControls();
         renderListOrCalendar();

@@ -1778,6 +1778,294 @@ button, input, select {
   cursor: pointer;
 }
 
+.save-plan-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- Lista ponti selezionati nel Pianificatore ---------- */
+
+.planner-picked-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.planner-picked-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px 7px 11px;
+  border-radius: 12px;
+  background: var(--md-surface);
+  border: 1px solid var(--md-outline-variant);
+}
+
+.planner-picked-jump {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.planner-picked-jump strong {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--md-on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.planner-picked-jump:hover strong { color: var(--md-primary); }
+
+.planner-picked-jump small {
+  font-size: 11.5px;
+  color: var(--md-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mini-icon-btn {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--md-radius-full);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.mini-icon-btn:hover {
+  background: var(--md-surface-high);
+  color: var(--md-on-surface);
+}
+
+.mini-icon-btn.danger:hover {
+  background: var(--md-error-container);
+  color: var(--md-error);
+}
+
+.annual-leave-note {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--md-surface);
+  font-size: 12.5px;
+  color: var(--md-on-surface-variant);
+  line-height: 1.4;
+}
+
+.annual-leave-note strong { color: var(--md-on-surface); }
+.annual-leave-note.over {
+  background: var(--md-error-container);
+  color: var(--md-error);
+}
+.annual-leave-note.over strong { color: var(--md-error); }
+
+.mini-chip {
+  height: 32px;
+  padding: 0 11px;
+  font-size: 12.5px;
+}
+
+.bridge-card.flash-focus {
+  animation: cardPulse 1.1s var(--ease-standard);
+}
+
+@keyframes cardPulse {
+  0%, 100% { box-shadow: var(--md-shadow-1); }
+  35% { box-shadow: 0 0 0 3px var(--md-primary), var(--md-shadow-2); }
+}
+
+/* ---------- Scheda "I miei piani" (Confronto combinazioni) ---------- */
+
+.plans-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.plans-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: var(--md-radius-lg);
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+}
+
+.plans-toolbar p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--md-on-surface-variant);
+}
+
+.plans-toolbar-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.plans-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+@media (min-width: 720px) {
+  .plans-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1560px) {
+  .plans-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.saved-plan-card {
+  background: var(--md-surface);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-radius-lg);
+  padding: 18px;
+  box-shadow: var(--md-shadow-1);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.saved-plan-card.active-match {
+  border-color: var(--md-primary);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--md-primary-container) 20%, var(--md-surface)) 0%, var(--md-surface) 84px);
+}
+
+.saved-plan-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.saved-plan-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.saved-plan-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.plan-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--md-radius-full);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface-variant);
+}
+
+.plan-tag.active { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.plan-tag.best { background: var(--md-success-container); color: var(--md-on-success-container); }
+.plan-tag.longest { background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
+
+.saved-plan-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.saved-plan-metrics .metric-box {
+  background: var(--md-surface-low);
+  padding: 8px 10px;
+}
+
+.saved-plan-metrics .metric-box strong { font-size: 17px; }
+
+.saved-plan-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.saved-bridge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--md-surface-low);
+  font-size: 13px;
+}
+
+.saved-bridge-row strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.saved-bridge-row small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--md-on-surface-variant);
+}
+
+.saved-plan-actions {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--md-outline-variant);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.plans-empty {
+  background: var(--md-surface);
+  border: 1px dashed var(--md-outline-variant);
+  border-radius: var(--md-radius-lg);
+  padding: 32px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.plans-empty h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.plans-empty p {
+  margin: 0;
+  max-width: 440px;
+  font-size: 13.5px;
+  color: var(--md-on-surface-variant);
+}
+
 /* ---------- Snackbar (Material 3) ---------- */
 
 .snackbar {
@@ -1981,8 +2269,9 @@ summary:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
   }
-  .workspace-rail .planner-actions #exportPlanBtn {
-    grid-column: 1 / -1;
+  .workspace-rail .planner-actions .m3-btn {
+    padding: 0 10px;
+    font-size: 13px;
   }
   .workspace-rail .metric-box {
     padding: 9px 8px;

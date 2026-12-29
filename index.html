@@ -102,7 +102,7 @@
             <h3>Scorciatoie tastiera</h3>
             <ul class="shortcut-list">
               <li><span>Cambia anno</span><span class="kbd-pair"><kbd>←</kbd><kbd>→</kbd></span></li>
-              <li><span>Vista Lista / Calendario</span><span class="kbd-pair"><kbd>L</kbd><kbd>C</kbd></span></li>
+              <li><span>Lista / Calendario / Piani</span><span class="kbd-pair"><kbd>L</kbd><kbd>C</kbd><kbd>M</kbd></span></li>
               <li><span>Calcola piano ferie</span><kbd>O</kbd></li>
               <li><span>Santo Patrono</span><kbd>P</kbd></li>
               <li><span>Impostazioni</span><kbd>,</kbd></li>
@@ -120,9 +120,11 @@
               <div class="segmented view-switch" role="group" aria-label="Modalità di visualizzazione" id="viewSwitch">
                 <button type="button" data-view="list">Lista</button>
                 <button type="button" data-view="calendar">Calendario</button>
+                <button type="button" data-view="plans" id="plansTabBtn">I miei piani</button>
               </div>
+              <button id="onlyPlannedChip" class="m3-chip filter-chip mini-chip hidden" type="button" aria-pressed="false">Solo pianificati</button>
             </div>
-            <div class="legend" aria-label="Legenda colori">
+            <div class="legend" id="legendWrap" aria-label="Legenda colori">
               <span class="legend-item"><i class="dot hol"></i>Festivo</span>
               <span class="legend-item"><i class="dot vac"></i>Ferie</span>
               <span class="legend-item"><i class="dot off"></i>Riposo</span>
@@ -132,6 +134,7 @@
 
           <section id="list" class="bridge-list" aria-label="Elenco ponti"></section>
           <section id="calendarView" class="calendar-view hidden" aria-label="Calendario annuale"></section>
+          <section id="plansView" class="plans-view hidden" aria-label="Piani salvati"></section>
 
           <section id="weekendHolidays" class="weekend-holidays-wrap" aria-label="Festività nei giorni di riposo"></section>
         </div>
@@ -252,6 +255,15 @@
         </div>
 
         <div class="settings-section">
+          <h3>Ferie totali annue (opzionale)</h3>
+          <p class="settings-hint">Se inserisci il tuo monte ferie dell'anno (es. 26 giorni), l'app mostra quanti giorni ti restano liberi per l'estate o altri viaggi.</p>
+          <label class="m3-field">
+            <span>Giorni di ferie totali nell'anno</span>
+            <input id="annualLeaveInput" type="number" min="0" max="90" placeholder="Es. 26 (lascia vuoto per nascondere)" />
+          </label>
+        </div>
+
+        <div class="settings-section">
           <h3>Chiusure aziendali o ferie già fissate</h3>
           <p class="settings-hint">Questi giorni verranno considerati già liberi nel calcolo dei ponti.</p>
           <form id="closureForm" class="closure-form">
@@ -337,6 +349,31 @@
           <span>Usa sempre questo calendario (modificabile in Impostazioni)</span>
         </label>
       </div>
+    </div>
+  </div>
+
+  <!-- Dialog Material 3: Salva combinazione -->
+  <div id="savePlanBackdrop" class="dialog-backdrop" hidden>
+    <div class="m3-dialog cal-dialog" role="dialog" aria-modal="true" aria-labelledby="savePlanTitle">
+      <div class="dialog-header">
+        <div>
+          <h2 id="savePlanTitle">Salva combinazione</h2>
+          <p id="savePlanPreview" class="dialog-sub"></p>
+        </div>
+        <button id="savePlanClose" class="icon-btn" type="button" aria-label="Chiudi">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="savePlanForm" class="dialog-body cal-chooser-body">
+        <label class="m3-field">
+          <span>Nome del piano</span>
+          <input id="savePlanName" type="text" placeholder="Es. Vacanze lunghe, Tante pause..." maxlength="48" required />
+        </label>
+        <div class="save-plan-actions">
+          <button id="savePlanCancel" class="m3-btn text" type="button">Annulla</button>
+          <button type="submit" class="m3-btn filled">Salva in "I miei piani"</button>
+        </div>
+      </form>
     </div>
   </div>
 
