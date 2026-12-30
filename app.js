@@ -102,6 +102,7 @@
   const now = new Date();
   const THIS_YEAR = now.getFullYear();
   const TODAY = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  let defaultYear = THIS_YEAR;
 
   // Pasqua gregoriana (Meeus/Jones/Butcher)
   function easterSunday(y) {
@@ -638,6 +639,7 @@
     state.planned[state.year] = planObj;
     persist();
     render();
+    trackUmamiEvent('optimize_plan', { strategy: state.optStrategy, year: state.year });
     showSnackbar(`Piano ottimizzato: ${pl(best.breaks, 'ponte', 'ponti')} · ${best.vacUsed}g ferie → ${best.daysOff}g a casa`);
   }
 
@@ -713,6 +715,7 @@
     state.view = 'plans';
     persist();
     render();
+    trackUmamiEvent('compare_plans', { year: state.year });
     showSnackbar(added
       ? `Generate ${pl(added, 'nuova combinazione', 'nuove combinazioni')} da confrontare`
       : 'Queste due combinazioni sono già salvate nei tuoi piani');
@@ -837,12 +840,14 @@
           text: `Ecco il mio piano ponti ${state.year} su Settimana Corta`,
           url: shareUrl,
         });
+        trackUmamiEvent('share_plan', { method: 'web_share', year: state.year });
         return;
       } catch {
         // user cancelled or unsupported, fallback to copy
       }
     }
     const ok = await copyText(shareUrl);
+    if (ok) trackUmamiEvent('share_plan', { method: 'clipboard', year: state.year });
     showSnackbar(ok ? 'Link del piano copiato negli appunti' : 'Impossibile copiare il link');
   }
 
@@ -1038,6 +1043,7 @@
   }
 
   function openCalendarEventWith(provider, ev) {
+    trackUmamiEvent('calendar_add', { provider, kind: ev && ev.alarm ? 'reminder' : 'bridge' });
     if (provider === 'google') {
       openExternalCalendarURL(googleCalendarURL(ev), 'Google Calendar');
     } else if (provider === 'outlook') {
@@ -1139,6 +1145,7 @@
     }
     if (!events.length) return;
     downloadICSFile(`piano-ponti-${state.year}.ics`, wrapICS(events));
+    trackUmamiEvent('calendar_add', { provider: 'ics', kind: 'year_plan' });
     showSnackbar(`Piano ponti ${state.year} esportato (${events.length} eventi)`);
   }
 
@@ -1233,8 +1240,8 @@
 
     $('#pageTitle').textContent = `Ponti del ${state.year}`;
     const jump = $('#jumpToday');
-    jump.textContent = `Torna al ${THIS_YEAR}`;
-    jump.classList.toggle('hidden', state.year === THIS_YEAR);
+    jump.textContent = `Torna al ${defaultYear}`;
+    jump.classList.toggle('hidden', state.year === defaultYear);
 
     // Patrono chip
     const pBtn = $('#patronBtn');
@@ -1447,7 +1454,7 @@
 
   function renderHero() {
     const heroEl = $('#hero');
-    const isCurrentYear = state.year === THIS_YEAR;
+    const isCurrentYear = state.year === defaultYear;
 
     if (isCurrentYear) {
       const next = nextUpcomingBridge();
@@ -1919,6 +1926,7 @@
     resetDataCache();
     render();
     closePatronDialog();
+    trackUmamiEvent('select_patron', { mode: patron ? (patron.id ? 'preset' : 'custom') : 'clear' });
     showSnackbar(patron
       ? `Patrono impostato: ${patron.city ? `${patron.city} (${patron.name})` : patron.name}`
       : 'Santo Patrono rimosso');
@@ -2137,7 +2145,7 @@
     }
 
     if (e.target.closest('#jumpToday')) {
-      state.year = THIS_YEAR;
+      state.year = defaultYear;
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -2168,6 +2176,7 @@
         persist();
         renderTopAndControls();
         renderListOrCalendar();
+        trackUmamiEvent('switch_view', { view: nextView });
       }
       return;
     }
@@ -2539,6 +2548,7 @@
       closeSavePlanDialog();
       renderTopAndControls();
       if (state.view === 'plans') renderPlansView();
+      trackUmamiEvent('save_plan', { year: state.year });
       showSnackbar(`"${name}" salvato in I miei piani`);
     } else if (e.target.id === 'customPatronForm') {
       e.preventDefault();
@@ -2610,6 +2620,7 @@
         persist();
         renderTopAndControls();
         renderListOrCalendar();
+        trackUmamiEvent('switch_view', { view: 'calendar' });
       }
     } else if (k === 'l') {
       if (state.view !== 'list') {
@@ -2617,6 +2628,7 @@
         persist();
         renderTopAndControls();
         renderListOrCalendar();
+        trackUmamiEvent('switch_view', { view: 'list' });
       }
     } else if (k === 'm') {
       if (state.view !== 'plans') {
@@ -2624,6 +2636,7 @@
         persist();
         renderTopAndControls();
         renderListOrCalendar();
+        trackUmamiEvent('switch_view', { view: 'plans' });
       }
     } else if (k === 'o') {
       optimizeYearPlan();
@@ -2642,6 +2655,14 @@
     }
   });
 
+  function computeDefaultYear() {
+    const list = bridgesForYear(THIS_YEAR);
+    const hasUpcoming = list.some(b => b.endDate >= TODAY);
+    return hasUpcoming ? THIS_YEAR : THIS_YEAR + 1;
+  }
+
+  defaultYear = computeDefaultYear();
+  state.year = defaultYear;
   const loadedShared = hydrateFromURL();
   render();
   if (loadedShared) {

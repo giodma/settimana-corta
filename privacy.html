@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#F8FAFD" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)" />
   <title>Privacy Policy — Settimana Corta</title>
+  <link rel="canonical" href="https://settimana-corta.vercel.app/privacy" />
   <link rel="icon" type="image/png" href="/icons/favicon-96x96.png" sizes="96x96" />
   <link rel="icon" type="image/webp" href="/icons/favicon.webp" sizes="96x96" />
   <link rel="shortcut icon" href="/icons/favicon.ico" />
@@ -43,7 +44,7 @@
       <article class="privacy-card">
         <header class="privacy-head">
           <h1 class="page-title">Informativa sulla Privacy</h1>
-          <p class="page-subtitle">Ultimo aggiornamento: 27 dicembre 2026</p>
+          <p class="page-subtitle">Ultimo aggiornamento: 30 dicembre 2026</p>
         </header>
 
         <section class="privacy-section">
@@ -51,8 +52,8 @@
           <p>
             <strong>Settimana Corta</strong> funziona interamente sul tuo dispositivo senza registrazione, login o database esterni.
             Tutte le preferenze e le pianificazioni inserite (Santo Patrono, giorni di riposo settimanali, chiusure aziendali,
-            limite di ferie, ponti selezionati, tema chiaro/scuro e anticipo dei promemoria) vengono memorizzate esclusivamente
-            nello spazio locale del browser tramite <code>localStorage</code>.
+            limite di ferie, ponti selezionati, piani salvati, tema chiaro/scuro e anticipo dei promemoria) vengono memorizzate
+            esclusivamente nello spazio locale del browser tramite <code>localStorage</code>.
           </p>
           <p>
             L'app utilizza inoltre <code>sessionStorage</code> limitatamente alla sessione attiva solo per evitare l'invio
@@ -72,20 +73,23 @@
           <p>I dati raccolti in forma anonima e aggregata comprendono:</p>
           <ul>
             <li>Visualizzazioni delle pagine e metadati tecnici anonimi (es. tipo di dispositivo, browser, lingua, provenienza).</li>
-            <li>Due eventi tecnici relativi alla PWA: apertura dell'app installata (<code>pwa_open_standalone</code>) e completamento dell'installazione dal browser (<code>pwa_install</code>).</li>
+            <li>Eventi tecnici relativi alla PWA: apertura dell'app installata (<code>pwa_open_standalone</code>) e completamento dell'installazione dal browser (<code>pwa_install</code>).</li>
+            <li>Eventi anonimi e aggregati sull'uso delle funzioni principali (es. cambio vista, uso dell'ottimizzatore ferie, salvataggio o confronto piani, aggiunta al calendario e condivisione link), privi di nomi, date personali o dettagli del piano.</li>
           </ul>
           <p>
-            Nessuna informazione da te inserita nell'app (piani ferie, date di chiusura aziendale o Santo Patrono) viene mai
-            inviata a Umami o a terze parti.
+            Nessun dato personale o testo inserito dall'utente (nomi dei piani, date di chiusura aziendale o nome personalizzato
+            del Santo Patrono) viene mai inviato a Umami o a terze parti.
           </p>
         </section>
 
         <section class="privacy-section">
-          <h2>3. Calendario (.ics) e link condivisi</h2>
+          <h2>3. Calendario e link condivisi</h2>
           <p>
-            I file calendario <code>.ics</code> vengono generati localmente sul dispositivo e scaricati solo su tua richiesta.
-            Quando scegli volontariamente di usare il pulsante <em>Condividi</em>, le opzioni selezionate vengono inserite come
-            parametri nell'URL del link che decidi di condividere, senza alcun salvataggio su server.
+            I file calendario <code>.ics</code> vengono generati localmente sul dispositivo e scaricati o condivisi solo su tua
+            richiesta. Se scegli di aprire un evento in Google Calendar o Outlook, i dettagli del singolo ponte vengono passati
+            direttamente al servizio scelto tramite URL solo al momento del tuo clic. Quando scegli volontariamente di usare il
+            pulsante <em>Condividi</em>, le opzioni selezionate vengono inserite come parametri nell'URL del link che decidi di
+            condividere, senza alcun salvataggio su server.
           </p>
         </section>
 
